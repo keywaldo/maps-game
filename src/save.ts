@@ -1,0 +1,111 @@
+/** The journal, saved on this phone (localStorage). */
+import { SPECIES_BY_ID, STAGE_AT, type Species } from './species';
+
+export type Entry = {
+  count: number;
+  first: number;
+  last: number;
+  /** Rounded to ~100 m; only ever stored on this device. */
+  firstWhere?: [number, number];
+};
+
+export type SaveData = {
+  v: 1;
+  entries: Record<string, Entry>;
+  /** Spawn ids already observed, so they disappear from the map. */
+  seen: Record<string, number>;
+  lastPos?: [number, number];
+  wander?: boolean;
+};
+
+const KEY = 'underfoot:v1';
+const SEEN_TTL_MS = 3 * 60 * 60 * 1000;
+
+export function load(): SaveData {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const data = JSON.parse(raw) as SaveData;
+      if (data && data.v === 1 && data.entries) return prune({ ...data, seen: data.seen ?? {} });
+    }
+  } catch {
+    // fall through to a fresh journal
+  }
+  return { v: 1, entries: {}, seen: {} };
+}
+
+export function persist(data: SaveData): void {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // storage full or blocked (private browsing): the game still works, it just won't remember
+  }
+}
+
+function prune(data: SaveData): SaveData {
+  const cutoff = Date.now() - SEEN_TTL_MS;
+  for (const [id, at] of Object.entries(data.seen)) if (at < cutoff) delete data.seen[id];
+  for (const id of Object.keys(data.entries)) if (!SPECIES_BY_ID.has(id)) delete data.entries[id];
+  return data;
+}
+
+export type Stage = 'unknown' | 'sketched' | 'painted' | 'studied';
+
+export function stageFor(species: Species, count: number): Stage {
+  if (count <= 0) return 'unknown';
+  const t = STAGE_AT[species.rarity];
+  if (count >= t.studied) return 'studied';
+  if (count >= t.painted) return 'painted';
+  return 'sketched';
+}
+
+/** Sightings still needed to reach the next stage, or null when fully studied. */
+export function toNextStage(species: Species, count: number): { stage: Stage; left: number } | null {
+  const t = STAGE_AT[species.rarity];
+  if (count < t.painted) return { stage: 'painted', left: t.painted - count };
+  if (count < t.studied) return { stage: 'studied', left: t.studied - count };
+  return null;
+}
+
+export type ObserveResult = { isNew: boolean; before: Stage; after: Stage; entry: Entry };
+
+export function recordObservation(data: SaveData, species: Species, spawnId: string, where: [number, number]): ObserveResult {
+  const now = Date.now();
+  const prev = data.entries[species.id];
+  const before = stageFor(species, prev?.count ?? 0);
+  const entry: Entry = prev
+    ? { ...prev, count: prev.count + 1, last: now }
+    : { count: 1, first: now, last: now, firstWhere: [round3(where[0]), round3(where[1])] };
+  data.entries[species.id] = entry;
+  data.seen[spawnId] = now;
+  persist(data);
+  return { isNew: !prev, before, after: stageFor(species, entry.count), entry };
+}
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+export function exportJournal(data: SaveData): string {
+  return JSON.stringify({ v: 1, entries: data.entries }, null, 1);
+}
+
+export function importJournal(data: SaveData, text: string): number {
+  const incoming = JSON.parse(text) as Partial<SaveData>;
+  if (!incoming || incoming.v !== 1 || typeof incoming.entries !== 'object') throw new Error('Not an Underfoot journal file');
+  let n = 0;
+  for (const [id, e] of Object.entries(incoming.entries ?? {})) {
+    if (!SPECIES_BY_ID.has(id) || typeof e?.count !== 'number') continue;
+    const mine = data.entries[id];
+    // merge: keep the larger count and the earliest first sighting
+    if (!mine || e.count > mine.count || e.first < mine.first) {
+      data.entries[id] = {
+        count: Math.max(mine?.count ?? 0, e.count),
+        first: Math.min(mine?.first ?? Infinity, e.first),
+        last: Math.max(mine?.last ?? 0, e.last),
+        firstWhere: mine && mine.first <= e.first ? mine.firstWhere : e.firstWhere,
+      };
+      n++;
+    }
+  }
+  persist(data);
+  return n;
+}

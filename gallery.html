@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Underfoot — specimen gallery</title>
+    <style>
+      body { margin: 0; padding: 16px; background: #efe4cc; font-family: Georgia, serif; color: #3b2c1e; }
+      h1 { font-weight: normal; margin: 0 0 12px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+      .card { background: #f7f0e0; border-radius: 6px; padding: 8px; box-shadow: 0 1px 3px #0002; }
+      .row { display: flex; gap: 4px; }
+      .row img { width: 104px; height: 104px; }
+      .name { font-size: 14px; margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+    <h1>Specimen gallery <small>(sketch · painted · silhouette)</small></h1>
+    <div class="grid" id="grid"></div>
+    <script type="module" src="/src/gallery.ts"></script>
+  </body>
+</html>
