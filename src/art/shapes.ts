@@ -27,7 +27,8 @@ export type Part = {
 export type Glow = { x: number; y: number; r: number; color?: string };
 /** Where accessories attach: x, y and a size scale. */
 export type Anchor = { x: number; y: number; s: number; /** Tilt in degrees, for heads that face sideways. */ rot?: number };
-export type Anchors = { head: Anchor; back?: Anchor; wings?: Anchor };
+/** `nose` is where a single forward horn goes, for creatures in profile. */
+export type Anchors = { head: Anchor; nose?: Anchor; back?: Anchor; wings?: Anchor };
 export type Drawing = { parts: Part[]; glows?: Glow[]; anchors?: Anchors };
 
 export type P = [number, number];
@@ -107,6 +108,23 @@ export function spiral(cx: number, cy: number, rMax: number, turns: number, phas
     d += `${i ? 'L' : 'M'}${r2(x)},${r2(y)}`;
   }
   return d;
+}
+
+/** Enlarge a whole drawing about (cx, cy), anchors and glows included. */
+export function scaleDrawing(d: Drawing, k: number, cx: number, cy: number): Drawing {
+  const t = `translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})`;
+  const at = <T extends { x: number; y: number }>(p: T): T => ({ ...p, x: r2(cx + (p.x - cx) * k), y: r2(cy + (p.y - cy) * k) });
+  const anchor = (a?: Anchor) => (a ? { ...at(a), s: r2(a.s * k) } : undefined);
+  return {
+    parts: d.parts.map((p) => ({ ...p, t: p.t ? `${t} ${p.t}` : t, w: r2((p.w ?? 1) / k) })),
+    glows: d.glows?.map((g) => ({ ...at(g), r: r2(g.r * k) })),
+    anchors: d.anchors && {
+      head: anchor(d.anchors.head)!,
+      nose: anchor(d.anchors.nose),
+      back: anchor(d.anchors.back),
+      wings: anchor(d.anchors.wings),
+    },
+  };
 }
 
 export function shade(hex: string, f: number): string {

@@ -18,6 +18,8 @@ export type Extras = {
   wings?: 'fairy' | 'feather' | 'bat';
   wingColor?: string;
   sparkles?: string;
+  hat?: 'top' | 'witch';
+  hatColor?: string;
 };
 
 export type Base = Extras & { c1: string; c2?: string; c3?: string; glow?: string };
@@ -65,6 +67,8 @@ export type BlobArt = Base & {
   spots?: string;
   /** Colour of blushing cheeks. */
   cheeks?: string;
+  /** Colour of bumblebee-style bands. */
+  stripes?: string;
   tail?: boolean;
 };
 export type SpiderArt = Base & {
@@ -91,6 +95,28 @@ export type FlowerArt = Base & {
   legs?: boolean;
 };
 
+/** A perching bird in profile, or a front-facing owl. */
+export type BirdArt = Base & {
+  plan: 'bird';
+  tail?: 'cocked' | 'long' | 'fan';
+  /** Colour of the breast (or an owl's face). */
+  breast?: string;
+  crest?: boolean;
+  owl?: boolean;
+};
+/** Mice, voles, shrews and (with `spiky`) hedgehogs, in profile. */
+export type MouseArt = Base & {
+  plan: 'mouse';
+  ears?: 'round' | 'big' | 'long';
+  tail?: 'long' | 'fluffy' | 'many' | 'none';
+  spiky?: boolean;
+  stripes?: boolean;
+  belly?: string;
+};
+export type SlugArt = Base & { plan: 'slug'; spots?: boolean; frills?: boolean };
+/** A floating ghostly sheet, or a will-o'-the-wisp flame. */
+export type WispArt = Base & { plan: 'wisp'; shape?: 'sheet' | 'flame'; mouth?: 'smile' | 'o' | 'none' };
+
 export type ArtSpec =
   | BeetleArt
   | MothArt
@@ -107,4 +133,8 @@ export type ArtSpec =
   | FishArt
   | WormArt
   | JellyArt
-  | FlowerArt;
+  | FlowerArt
+  | BirdArt
+  | MouseArt
+  | SlugArt
+  | WispArt;

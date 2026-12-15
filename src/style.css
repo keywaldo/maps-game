@@ -347,6 +347,9 @@ body[data-tod='night'] #tint { background-color: rgba(40, 52, 100, 0.42); }
   border-radius: 4px;
   background: rgba(255, 252, 240, 0.55);
   cursor: pointer;
+  /* 150 hand-drawn thumbnails: only draw the ones on screen */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 148px;
 }
 .entry .no { position: absolute; top: 4px; left: 6px; font-size: 11px; color: var(--ink-soft); }
 .entry .myth { color: #b88a2a; }

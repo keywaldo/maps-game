@@ -73,6 +73,15 @@ export function blob(s: BlobArt): Drawing {
 
   parts.push(body);
   if (s.belly) parts.push(ell(50, cy + 9, r2(halfW * 0.55), r2((bottom - cy) * 0.5), { fill: s.belly, ink: 'none' }));
+  if (s.stripes) {
+    const ry = (bottom - top) / 2;
+    const my = (bottom + top) / 2;
+    for (const dy of [-0.3, 0.12, 0.52]) {
+      const y = my + dy * ry;
+      const hw = halfW * Math.sqrt(Math.max(0, 1 - dy * dy)) - 1.5;
+      parts.push(path(`M${r2(50 - hw)},${r2(y + 1.5)} Q50,${r2(y - 2.5)} ${r2(50 + hw)},${r2(y + 1.5)}`, { ink: 'none', paint: { color: s.stripes, width: 5 } }));
+    }
+  }
   if (s.spots) {
     for (const [dx, dy, r] of [[-0.68, -2, 3], [0.62, 6, 2.5], [-0.5, 13, 2.1], [0.45, 15, 1.8]] as [number, number, number][]) {
       parts.push(circ(r2(50 + dx * halfW), cy + dy, r, { fill: s.spots, ink: 'none', detail: true }));
@@ -144,7 +153,12 @@ export function crab(s: CrabArt): Drawing {
   const claw = s.c2 ?? shade(s.c1, 0.9);
   for (let i = 0; i < 3; i++) parts.push(poly(`30,${56 + i * 6} 17,${58 + i * 8} 11,${68 + i * 8}`, { mirror: true, w: 1.1 }));
   parts.push(poly('34,48 27,40 25,33', { mirror: true, w: 1.4 }));
-  parts.push(path('M17,34 C9,28 11,15 21,13 C23,19 21,23 25,25 C27,21 29,17 30,21 C31,29 26,36 17,34 Z', { fill: claw, mirror: true }));
+  const clawPath = 'M17,34 C9,28 11,15 21,13 C23,19 21,23 25,25 C27,21 29,17 30,21 C31,29 26,36 17,34 Z';
+  if (s.bigClaw) {
+    // one oversized claw, fiddler-style
+    parts.push(path(clawPath, { fill: claw }));
+    parts.push(path(clawPath, { fill: s.c3 ?? claw, t: 'matrix(-1 0 0 1 100 0) translate(27 35) scale(1.55) translate(-27 -35)' }));
+  } else parts.push(path(clawPath, { fill: claw, mirror: true }));
   parts.push(line(45, 44, 43, 35, { mirror: true, w: 0.9 }), circ(43, 34, 2.3, { ink: 'solid', mirror: true }));
   parts.push(path('M24,56 C24,42 36,38 50,38 C64,38 76,42 76,56 C76,68 64,74 50,74 C36,74 24,68 24,56 Z', { fill: s.c1 }));
   parts.push(path('M44.5,47 Q50,50.5 55.5,47', { w: 0.7, detail: true }));
@@ -190,7 +204,7 @@ export function fish(s: FishArt): Drawing {
   return {
     parts,
     glows: s.glow ? [{ x: 52, y: 55, r: 30 }] : undefined,
-    anchors: { head: { x: 70, y: 41, s: 0.85 }, back: { x: 50, y: 36, s: 0.9 }, wings: { x: 48, y: 50, s: 0.9 } },
+    anchors: { head: { x: 70, y: 41, s: 0.85 }, nose: { x: 82, y: 53, s: 0.9, rot: 72 }, back: { x: 50, y: 36, s: 0.9 }, wings: { x: 48, y: 50, s: 0.9 } },
   };
 }
 
@@ -304,7 +318,7 @@ export function flower(s: FlowerArt): Drawing {
       const r = pointed ? 10.5 : 9.5;
       parts.push(ell(r2(50 + Math.cos(a) * r), r2(34 + Math.sin(a) * r), pointed ? 9 : 6.8, pointed ? 3.2 : 4.8, { fill: s.c1, w: 0.8 }, r2((a * 180) / Math.PI)));
     }
-    const face = s.face && !legs;
+    const face = !!s.face;
     parts.push(circ(50, 34, face ? 7.5 : 4.6, { fill: center }));
     if (face) {
       parts.push(circ(47.3, 33, 1.3, { ink: 'solid' }), circ(52.7, 33, 1.3, { ink: 'solid' }));
@@ -313,7 +327,7 @@ export function flower(s: FlowerArt): Drawing {
       parts.push(circ(48.5, 33, 0.8, { ink: 'solid', detail: true }), circ(51.5, 35, 0.8, { ink: 'solid', detail: true }));
     }
   }
-  if (legs && s.face !== false) {
+  if (legs && !s.face) {
     parts.push(circ(46, 74, 1.4, { ink: 'solid' }), circ(54, 74, 1.4, { ink: 'solid' }));
     parts.push(path('M46.5,78.5 Q50,81 53.5,78.5', { w: 0.7 }));
   }

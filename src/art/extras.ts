@@ -193,6 +193,29 @@ function wings(kind: NonNullable<Extras['wings']>, color: string | undefined, at
   }
 }
 
+function hat(kind: NonNullable<Extras['hat']>, color: string | undefined, head: Anchor): Part[] {
+  if (kind === 'top') {
+    const c = color ?? '#3b3440';
+    return place(
+      [
+        path('M-6.5,0 L-6,-14 C-6,-15.6 6,-15.6 6,-14 L6.5,0 Z', { fill: c, w: 0.9 }),
+        path('M-6.3,-3.5 L6.3,-3.5', { ink: 'none', paint: { color: '#b0463a', width: 2.2 } }),
+        ell(0, 0, 10.5, 2.6, { fill: shade(c, 0.9), w: 0.9 }),
+      ],
+      { ...head, y: head.y + 1 },
+    );
+  }
+  const c = color ?? '#4a3d66';
+  return place(
+    [
+      path('M-8,-1 C-6,-8 -2,-16 2,-24 C3,-26.5 6.5,-27 8.5,-24.5 C5.5,-24 4.5,-20 5,-16 C6,-10 7,-5 8,-1 Z', { fill: c, w: 0.9 }),
+      path('M-7.4,-3.6 C-2,-5 3,-5 7.6,-3.6', { ink: 'none', paint: { color: '#c9a24a', width: 1.8 } }),
+      ell(0, 0, 13, 3, { fill: shade(c, 0.9), w: 0.9 }),
+    ],
+    { ...head, y: head.y + 1 },
+  );
+}
+
 const SPARKLE = 'M0,-4.5 Q0.7,-0.7 4.5,0 Q0.7,0.7 0,4.5 Q-0.7,0.7 -4.5,0 Q-0.7,-0.7 0,-4.5 Z';
 
 function sparkles(color: string): Part[] {
@@ -216,8 +239,9 @@ export function accessories(spec: Extras, anchors: Anchors | undefined): { behin
     glows.push(c.glow);
   }
   if (spec.sprout) front.push(...sprout(spec.sprout, spec.sproutColor, spec.crystals ? head : back));
-  if (spec.horns) front.push(...horns(spec.horns, spec.hornColor, head));
+  if (spec.horns) front.push(...horns(spec.horns, spec.hornColor, spec.horns === 'unicorn' ? (anchors?.nose ?? head) : head));
   if (spec.crown) front.push(...crown(head));
+  if (spec.hat) front.push(...hat(spec.hat, spec.hatColor, head));
   if (spec.halo) {
     const h = halo(head);
     front.push(...h.parts);

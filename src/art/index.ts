@@ -21,6 +21,7 @@ import type { ArtSpec } from './specs';
 import { bee, beetle, caterpillar, dragonfly, frog, mushroom, moth, newt, snail } from './insects';
 import { blob, crab, fish, flower, jelly, spider, worm } from './creatures';
 import { accessories } from './extras';
+import { bird, mouse, slug, wisp } from './animals';
 
 export { INK, PAPER } from './shapes';
 export type * from './specs';
@@ -45,6 +46,10 @@ function body(spec: ArtSpec): Drawing {
     case 'worm': return worm(spec);
     case 'jelly': return jelly(spec);
     case 'flower': return flower(spec);
+    case 'bird': return bird(spec);
+    case 'mouse': return mouse(spec);
+    case 'slug': return slug(spec);
+    case 'wisp': return wisp(spec);
   }
 }
 

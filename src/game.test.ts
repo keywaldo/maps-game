@@ -59,12 +59,23 @@ describe('species', () => {
     SPECIES.forEach((s, i) => expect(s.num).toBe(i + 1));
   });
 
-  it('cover every habitat at every time of day', () => {
+  it('cover every habitat at every time of day, with commons and rarities', () => {
     for (const h of HABITATS) {
       for (const t of TIMES) {
-        expect(candidates(h, t).length, `${h} at ${t}`).toBeGreaterThan(0);
+        const here = candidates(h, t);
+        expect(here.filter((s) => s.rarity === 'common').length, `commons in ${h} at ${t}`).toBeGreaterThanOrEqual(4);
+        for (const r of ['uncommon', 'rare', 'elusive'] as const) {
+          expect(here.some((s) => s.rarity === r), `${r} in ${h} at ${t}`).toBe(true);
+        }
       }
     }
+  });
+
+  it('have unique names, and a good share of mythical creatures', () => {
+    expect(new Set(SPECIES.map((s) => s.name)).size).toBe(SPECIES.length);
+    const mythical = SPECIES.filter((s) => s.mythical).length;
+    expect(mythical).toBeGreaterThan(SPECIES.length / 3);
+    expect(mythical).toBeLessThan(SPECIES.length / 2);
   });
 
   it('picks respect habitat and time, and rarity weights', () => {

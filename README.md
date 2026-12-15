@@ -18,7 +18,9 @@ There's no battling, trading or shop: you walk, look and collect.
 - **Get close and sketch.** When you're within about 40 m, a critter gets a dashed
   red ring. Tap it, then **press and hold** to sketch it. Rarer critters take
   longer to draw.
-- **Fill the journal.** There are 34 species in four rarities. Seeing a species
+- **Fill the journal.** There are 150 species in four rarities, from garden snails
+  and pond fish to wilder things: pocket dragons, will-o'-the-wisps and a mouse in a
+  top hat. Mythical creatures are marked ✦ in the journal. Seeing a species
   again improves its page: the first sighting is a pencil **sketch**, more
   sightings get it **painted** in watercolor, and eventually it's fully
   **studied**, which unlocks extra field notes.
@@ -72,9 +74,13 @@ It's a static site: the build output is just files in `dist/`.
 - **Your own drawings:** put an image in `public/art/` (a transparent PNG about
   512 px square works well) and add `image: 'art/my-drawing.png'` to that species.
   It replaces the generated drawing everywhere.
-- **Generated drawings** come from `src/art.ts`. Each critter is a body plan (beetle,
-  moth, snail, dragonfly, caterpillar, bee, mushroom, frog, newt) plus colors and a
-  few options, inked with a wobble filter and painted with a slightly offset wash.
+- **Generated drawings** come from `src/art/`. Each critter is a body plan (beetle,
+  moth, snail, slug, dragonfly, caterpillar, bee, mushroom, frog, newt, spider, crab,
+  fish, worm, bird or owl, mouse or hedgehog, sprite, wisp, jellyfish, flower) plus
+  colors and a few options, inked with a wobble filter and painted with a slightly
+  offset wash. Mythical extras (horns, antlers, crowns, halos, hats, wings, crystals,
+  sprouts, sparkles) can go on any of them. Run `npm run dev` and open
+  `/gallery.html` to see every drawing; `?from=35&to=60` narrows it down.
 - **Tuning:** `SPAWN_CHANCE` and `SPAWN_PERIOD_MS` in `src/spawns.ts` set how
   busy the map is. `REACH_M` in `src/main.ts` sets how close you need to be.
 - **App icons:** `npm run icons` regenerates them from the ladybird drawing.
