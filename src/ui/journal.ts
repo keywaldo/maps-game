@@ -4,6 +4,7 @@ import { HABITAT_LABEL, RARITY_LABEL, SPECIES, type Habitat, type Rarity, type S
 import { TIME_LABEL, type TimeOfDay } from '../time';
 import { variantArt, variantName } from '../variants';
 import { ICON, habitatIcon, timeIcon } from './icons';
+import { closeOnBack } from './back';
 import { toast, toastAfterReload } from './toast';
 
 type Ctx = {
@@ -160,10 +161,12 @@ export function openJournal(ctx: Ctx): void {
   };
 
   const close = () => {
+    release();
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
     ctx.onClose();
   };
+  const release = closeOnBack(close);
 
   render();
   requestAnimationFrame(() => root.classList.add('open'));
@@ -227,10 +230,13 @@ function openPlate(sp: Species, save: SaveData): void {
     </ol>`;
   document.body.appendChild(root);
   requestAnimationFrame(() => root.classList.add('open'));
-  root.querySelector('.back')!.addEventListener('click', () => {
+  const close = () => {
+    release();
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
-  });
+  };
+  const release = closeOnBack(close);
+  root.querySelector('.back')!.addEventListener('click', close);
 }
 
 /** Each plate has a corner for the species' colour variant, empty until you meet one. */
@@ -273,10 +279,12 @@ function confirmErase(save: SaveData): void {
     if (ev.key === 'Escape') close();
   };
   const close = () => {
+    release();
     document.removeEventListener('keydown', onKey);
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
   };
+  const release = closeOnBack(close);
   document.addEventListener('keydown', onKey);
   keep.focus();
   keep.addEventListener('click', close);

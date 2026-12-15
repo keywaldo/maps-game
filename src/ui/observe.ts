@@ -3,6 +3,7 @@ import { mulberry32 } from '../rng';
 import { stageFor, toNextStage, type HowSeen, type ObserveResult } from '../save';
 import type { Habitat, Rarity, Species } from '../species';
 import { variantArt, variantName } from '../variants';
+import { closeOnBack } from './back';
 import { lookImage, peekImage, tintClass } from './journal';
 import { createMotion, gaitFor, SPEED, type Pose } from './motion';
 
@@ -191,11 +192,14 @@ export function openObservation(opts: {
   });
 
   const close = (observed: boolean) => {
+    release();
     cancelAnimationFrame(raf);
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
     opts.onClose(observed);
   };
+  // the back button works like "Leave it be" (or "Back to the map" once it's sketched)
+  const release = closeOnBack(() => close(done));
 
   function finish() {
     done = true;
