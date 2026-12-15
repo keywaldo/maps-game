@@ -26,10 +26,10 @@ import { showPendingToast, toast } from './ui/toast';
 setWorkerUrl(maplibreWorkerUrl);
 registerSW({ immediate: true });
 
-/** How close you need to be to observe something, in metres. */
-const REACH_M = 25;
-/** Extra reach allowed for GPS wobble, at most this much (metres). */
-const GPS_SLACK_M = 10;
+/** How close you need to be to observe something, in metres. It's a fixed
+ *  size, a little more than typical phone GPS error, so the ring around you
+ *  doesn't grow and shrink as the GPS signal changes. */
+const REACH_M = 30;
 /** How far around you critters are shown. */
 const SIGHT_M = 300;
 /** Where Wander mode starts if we've never had a position: a park with a pond. */
@@ -147,8 +147,8 @@ function drawReach() {
   src.setData({
     type: 'Feature',
     properties: {},
-    // the ring shows exactly how far you can reach, GPS allowance included
-    geometry: { type: 'Polygon', coordinates: [circlePolygon(state.pos, reachFor())] },
+    // the ring shows exactly how far you can reach
+    geometry: { type: 'Polygon', coordinates: [circlePolygon(state.pos, REACH_M)] },
   });
 }
 
@@ -259,18 +259,13 @@ function refresh() {
       live = addCritter(site, species, habitat);
     }
     keep.add(site.id);
-    const near = distanceM(pos, site) <= reachFor();
+    const near = distanceM(pos, site) <= REACH_M;
     live.el.classList.toggle('near', near);
     live.marker.getElement().classList.toggle('in-reach', near);
   }
   for (const [id, live] of state.live) {
     if (!keep.has(id)) removeCritter(id, live);
   }
-}
-
-/** Allow a little slack for GPS wobble. */
-function reachFor() {
-  return REACH_M + Math.min(state.accuracy, GPS_SLACK_M);
 }
 
 /** Critters on the map look the way they do in your journal: a silhouette
@@ -317,8 +312,7 @@ function removeCritter(id: string, live: Live) {
 function tapCritter(live: Live) {
   if (state.busy || !state.pos) return;
   const d = distanceM(state.pos, live.site);
-  const reach = reachFor();
-  if (d > reach) {
+  if (d > REACH_M) {
     const known = save.entries[live.species.id];
     toast(`${known ? `A ${live.species.name}` : 'Something'}, about ${Math.round(d)} m away. Walk a little closer.`);
     return;
