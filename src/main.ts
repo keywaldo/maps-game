@@ -270,14 +270,28 @@ function reachFor() {
   return REACH_M + Math.min(state.accuracy, 25);
 }
 
+/** Critters on the map look the way they do in your journal: a silhouette
+ *  until found, then your sketch, and in colour once you've painted it. */
+function setCritterLook(el: HTMLButtonElement, species: Species) {
+  const count = save.entries[species.id]?.count ?? 0;
+  el.classList.toggle('unknown', count === 0);
+  el.setAttribute('aria-label', count ? species.name : 'An unknown creature');
+  el.querySelector('img')!.src = count ? imageFor(species, count) : specimenUrl(species.id, species.art, 'silhouette', 2, species.num);
+}
+
+function refreshCritterLooks(speciesId?: string) {
+  for (const live of state.live.values()) {
+    if (!speciesId || live.species.id === speciesId) setCritterLook(live.el, live.species);
+  }
+}
+
 function addCritter(site: SpawnSite, species: Species, habitat: Habitat): Live {
-  const known = !!save.entries[species.id];
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `critter ${known ? '' : 'unknown'} r-${species.rarity}`;
-  el.setAttribute('aria-label', known ? species.name : 'An unknown creature');
+  el.className = `critter r-${species.rarity}`;
   el.style.setProperty('--bob', `${(hash32(site.id) % 1000) / 1000}s`);
-  el.innerHTML = `<img alt="" src="${known ? imageFor(species, 99) : specimenUrl(species.id, species.art, 'silhouette', 2, species.num)}"><span class="shadow"></span>`;
+  el.innerHTML = `<img alt=""><span class="shadow"></span>`;
+  setCritterLook(el, species);
   const root = document.createElement('div');
   root.className = 'critter-marker';
   root.appendChild(el);
@@ -319,13 +333,7 @@ function tapCritter(live: Live) {
       if (observed) {
         removeCritter(live.site.id, live);
         updateCount();
-        // refresh known/unknown look of other markers of the same species
-        for (const other of state.live.values()) {
-          if (other.species.id === live.species.id) {
-            other.el.classList.remove('unknown');
-            other.el.querySelector('img')!.src = imageFor(other.species, 99);
-          }
-        }
+        refreshCritterLooks(live.species.id);
       }
     },
   });
@@ -339,7 +347,10 @@ journalBtn.addEventListener('click', () => {
     save,
     wander: state.wander,
     setWander,
-    onClose: () => updateCount(),
+    onClose: () => {
+      updateCount();
+      refreshCritterLooks(); // a restored backup can change what you've found
+    },
   });
 });
 
