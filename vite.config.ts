@@ -32,14 +32,30 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
-            // Map tiles, fonts and tile metadata: keep a local copy so the map
-            // still shows on patchy mobile signal.
+            // The small index that says which map build is current: check the
+            // network first so new map data is picked up, fall back offline.
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && url.pathname === '/planet',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'map-index',
+              networkTimeoutSeconds: 4,
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+          {
+            // Map tiles and label fonts. Tile URLs include the map build
+            // version and the fonts never change, so a saved copy never goes
+            // stale: once your neighbourhood is on the phone, opening the app
+            // costs no data. Each tile covers ~2 km × 2 km (25–280 KB to
+            // download, city centres being the heaviest, ~1.5× that once
+            // stored). 200 tiles caps the cache at well under 100 MB even in
+            // a big city; the least recently used tiles are dropped first.
             urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
-            handler: 'StaleWhileRevalidate',
+            handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 3000, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
+              cacheableResponse: { statuses: [200] },
             },
           },
         ],
