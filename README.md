@@ -15,7 +15,8 @@ There's no battling, trading or shop: you walk, look and collect.
 - **So does the time of day.** **Dawn**, **day**, **dusk** and **night** come from
   the real sun position where you're standing, so the night moths come out when it
   actually gets dark.
-- **Get close and sketch.** When you're within about 40 m, a critter gets a dashed
+- **Get close and sketch.** When you're within about 25–35 m (the ring around you
+  shows exactly how far; it's a little bigger when GPS is fuzzy), a critter gets a dashed
   red ring. Tap it, then **press and hold** to sketch it. Rarer critters take
   longer to draw.
 - **Fill the journal.** There are 150 species in four rarities, from garden snails

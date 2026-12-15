@@ -27,7 +27,9 @@ setWorkerUrl(maplibreWorkerUrl);
 registerSW({ immediate: true });
 
 /** How close you need to be to observe something, in metres. */
-const REACH_M = 40;
+const REACH_M = 25;
+/** Extra reach allowed for GPS wobble, at most this much (metres). */
+const GPS_SLACK_M = 10;
 /** How far around you critters are shown. */
 const SIGHT_M = 300;
 /** Where Wander mode starts if we've never had a position: a park with a pond. */
@@ -145,7 +147,8 @@ function drawReach() {
   src.setData({
     type: 'Feature',
     properties: {},
-    geometry: { type: 'Polygon', coordinates: [circlePolygon(state.pos, REACH_M)] },
+    // the ring shows exactly how far you can reach, GPS allowance included
+    geometry: { type: 'Polygon', coordinates: [circlePolygon(state.pos, reachFor())] },
   });
 }
 
@@ -267,7 +270,7 @@ function refresh() {
 
 /** Allow a little slack for GPS wobble. */
 function reachFor() {
-  return REACH_M + Math.min(state.accuracy, 25);
+  return REACH_M + Math.min(state.accuracy, GPS_SLACK_M);
 }
 
 /** Critters on the map look the way they do in your journal: a silhouette
