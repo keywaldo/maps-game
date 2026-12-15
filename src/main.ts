@@ -292,7 +292,6 @@ function addCritter(site: SpawnSite, species: Species, habitat: Habitat): Live {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = `critter r-${species.rarity}`;
-  el.style.setProperty('--bob', `${(hash32(site.id) % 1000) / 1000}s`);
   el.innerHTML = `<img alt=""><span class="shadow"></span>`;
   setCritterLook(el, species);
   const root = document.createElement('div');
