@@ -349,6 +349,10 @@ body[data-tod='night'] #tint { background-color: rgba(40, 52, 100, 0.42); }
   cursor: pointer;
 }
 .entry .no { position: absolute; top: 4px; left: 6px; font-size: 11px; color: var(--ink-soft); }
+.entry .myth { color: #b88a2a; }
+.entry .myth .sparkle { vertical-align: -1px; }
+.plate .mythical { color: #a87a1e; white-space: nowrap; }
+.plate .mythical .sparkle, .tabs .sparkle { vertical-align: -1px; }
 .entry img { width: 76px; height: 76px; }
 .entry.unknown img { opacity: 0.18; }
 .entry .name { font-family: var(--hand); font-size: 18px; line-height: 1; text-align: center; min-height: 2em; display: grid; place-items: center; }

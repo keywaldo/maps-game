@@ -1,179 +1,11 @@
-/**
- * Hand-drawn specimen art.
- *
- * Every critter is described by a small "art spec" (body plan + colours +
- * a few flags). A renderer for each body plan turns that into a list of
- * shapes, and the composer below inks and paints them:
- *
- *   - "sketch":     ink lines only, like a first field sketch
- *   - "painted":    ink plus a slightly mis-registered watercolour wash
- *   - "silhouette": a solid ink shadow, for specimens not yet discovered
- *
- * A wobble filter (turbulence + displacement) roughens every line so nothing
- * looks computer-perfect, and a grain filter gives the wash some paper tooth.
- *
- * To use your own drawing for a species instead, set `image` on it in
- * species.ts (see the README).
- */
-
-export const INK = '#3b2c1e';
-export const PAPER = '#f7f0e0';
-
-type Base = { c1: string; c2?: string; c3?: string; glow?: string };
-export type BeetleArt = Base & {
-  plan: 'beetle';
-  shape?: 'round' | 'long';
-  pattern?: 'spots' | 'stripes' | 'mottled' | 'plain';
-  spots?: number;
-  inkSpots?: boolean;
-  snout?: boolean;
-  antlers?: boolean;
-  shine?: boolean;
-};
-export type MothArt = Base & {
-  plan: 'moth';
-  antenna: 'feather' | 'club';
-  wing?: 'moth' | 'butterfly';
-  eyespots?: boolean;
-  tails?: boolean;
-  band?: string;
-  dots?: string;
-  clock?: boolean;
-};
-export type SnailArt = Base & { plan: 'snail'; shell?: 'spiral' | 'bands' | 'china'; small?: boolean };
-export type DragonflyArt = Base & { plan: 'dragonfly'; slender?: boolean };
-export type CaterpillarArt = Base & { plan: 'caterpillar'; fuzzy?: boolean; horn?: boolean; stripe?: boolean };
-export type BeeArt = Base & { plan: 'bee' };
-export type MushroomArt = Base & { plan: 'mushroom'; cap: 'dome' | 'bell' | 'cluster'; spots?: boolean };
-export type FrogArt = Base & { plan: 'frog' };
-export type NewtArt = Base & { plan: 'newt' };
-
-export type ArtSpec =
-  | BeetleArt
-  | MothArt
-  | SnailArt
-  | DragonflyArt
-  | CaterpillarArt
-  | BeeArt
-  | MushroomArt
-  | FrogArt
-  | NewtArt;
-
-export type RenderMode = 'sketch' | 'painted' | 'silhouette';
-
-type Attrs = Record<string, number | string>;
-type Part = {
-  tag: 'path' | 'ellipse' | 'circle' | 'line' | 'polyline';
-  a: Attrs;
-  /** Watercolour fill. Opaque fills also hide the lines drawn before them. */
-  fill?: string;
-  fillOpacity?: number;
-  /** 'line' (default) = outline; 'solid' = filled with ink; 'none' = no ink. */
-  ink?: 'line' | 'solid' | 'none';
-  /** Ink width multiplier. */
-  w?: number;
-  /** A coloured brush stroke instead of a fill (stripes, bands). */
-  paint?: { color: string; width: number; opacity?: number };
-  /** Also draw a copy mirrored across the centre line (x = 50). */
-  mirror?: boolean;
-  /** Fine detail: left out of silhouettes. */
-  detail?: boolean;
-  /** Extra transform, applied before mirroring. */
-  t?: string;
-};
-type Glow = { x: number; y: number; r: number };
-type Drawing = { parts: Part[]; glows?: Glow[] };
-
-type P = [number, number];
-
-// ---------------------------------------------------------------------------
-// Shape helpers
-
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
-const ell = (cx: number, cy: number, rx: number, ry: number, more: Partial<Part> = {}, rot = 0): Part => ({
-  tag: 'ellipse',
-  a: rot ? { cx, cy, rx, ry, transform: `rotate(${rot} ${cx} ${cy})` } : { cx, cy, rx, ry },
-  ...more,
-});
-const circ = (cx: number, cy: number, r: number, more: Partial<Part> = {}): Part => ({
-  tag: 'circle',
-  a: { cx, cy, r },
-  ...more,
-});
-const path = (d: string, more: Partial<Part> = {}): Part => ({ tag: 'path', a: { d }, ...more });
-const line = (x1: number, y1: number, x2: number, y2: number, more: Partial<Part> = {}): Part => ({
-  tag: 'line',
-  a: { x1, y1, x2, y2 },
-  ...more,
-});
-const poly = (points: string, more: Partial<Part> = {}): Part => ({ tag: 'polyline', a: { points }, ...more });
-
-/** Smooth closed curve through points (Catmull-Rom → cubic Bézier). */
-function smoothClosed(pts: P[]): string {
-  const n = pts.length;
-  let d = `M${r2(pts[0][0])},${r2(pts[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[(i - 1 + n) % n];
-    const p1 = pts[i];
-    const p2 = pts[(i + 1) % n];
-    const p3 = pts[(i + 2) % n];
-    const c1: P = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2: P = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${r2(c1[0])},${r2(c1[1])} ${r2(c2[0])},${r2(c2[1])} ${r2(p2[0])},${r2(p2[1])}`;
-  }
-  return d + 'Z';
-}
-
-/** Outline of a tapering tube along a centre line (bodies, tails). */
-function tube(pts: P[], radii: number[]): string {
-  const n = pts.length;
-  const left: P[] = [];
-  const right: P[] = [];
-  const dirs: P[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = pts[Math.max(0, i - 1)];
-    const b = pts[Math.min(n - 1, i + 1)];
-    let dx = b[0] - a[0];
-    let dy = b[1] - a[1];
-    const len = Math.hypot(dx, dy) || 1;
-    dx /= len;
-    dy /= len;
-    dirs.push([dx, dy]);
-    left.push([pts[i][0] - dy * radii[i], pts[i][1] + dx * radii[i]]);
-    right.push([pts[i][0] + dy * radii[i], pts[i][1] - dx * radii[i]]);
-  }
-  const start: P = [pts[0][0] - dirs[0][0] * radii[0], pts[0][1] - dirs[0][1] * radii[0]];
-  const end: P = [pts[n - 1][0] + dirs[n - 1][0] * radii[n - 1], pts[n - 1][1] + dirs[n - 1][1] * radii[n - 1]];
-  return smoothClosed([start, ...left, end, ...right.reverse()]);
-}
-
-/** Archimedean spiral, as an open path. */
-function spiral(cx: number, cy: number, rMax: number, turns: number, phase = 0): string {
-  const steps = Math.round(turns * 36);
-  const thetaMax = turns * Math.PI * 2;
-  let d = '';
-  for (let i = 0; i <= steps; i++) {
-    const th = (i / steps) * thetaMax;
-    const r = (th / thetaMax) * rMax;
-    const x = cx + r * Math.cos(th + phase);
-    const y = cy + r * Math.sin(th + phase);
-    d += `${i ? 'L' : 'M'}${r2(x)},${r2(y)}`;
-  }
-  return d;
-}
-
-function shade(hex: string, f: number): string {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  if (!m) return hex;
-  const c = [m[1], m[2], m[3]].map((h) => Math.max(0, Math.min(255, Math.round(parseInt(h, 16) * f))));
-  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
-}
+/** The original body plans: insects, snails, mushrooms and amphibians. */
+import { INK, PAPER, circ, ell, line, path, poly, r2, shade, spiral, tube, type Drawing, type P, type Part } from './shapes';
+import type { BeeArt, BeetleArt, CaterpillarArt, DragonflyArt, FrogArt, MothArt, MushroomArt, NewtArt, SnailArt } from './specs';
 
 // ---------------------------------------------------------------------------
 // Body plans. All drawn in a 100 × 100 box.
 
-function beetle(s: BeetleArt): Drawing {
+export function beetle(s: BeetleArt): Drawing {
   const long = s.shape === 'long';
   const ex = long ? 17 : 21;
   const ey = (long ? 28 : 25) - (s.antlers ? 3 : 0);
@@ -259,10 +91,14 @@ function beetle(s: BeetleArt): Drawing {
   if (s.snout) parts.push(ell(50, headCy - 10, 2.8, 8, { fill: head }));
   parts.push(circ(45.5, headCy - 1, 1.3, { ink: 'solid', mirror: true, detail: true }));
 
-  return { parts, glows: s.glow ? [{ x: 50, y: ecy + ey - 2, r: 16 }] : undefined };
+  return {
+    parts,
+    glows: s.glow ? [{ x: 50, y: ecy + ey - 2, r: 16 }] : undefined,
+    anchors: { head: { x: 50, y: headCy - (s.snout ? 2 : 5), s: s.snout ? 0.85 : 1 }, back: { x: 50, y: ecy - 2, s: 1 }, wings: { x: 50, y: ecy - ey * 0.45, s: 1 } },
+  };
 }
 
-function moth(s: MothArt): Drawing {
+export function moth(s: MothArt): Drawing {
   const bfly = s.wing === 'butterfly';
   const c2 = s.c2 ?? s.c1;
   const body = s.c3 ?? shade(s.c1, 0.55);
@@ -328,10 +164,10 @@ function moth(s: MothArt): Drawing {
     parts.push(path(`M48.5,${28 + y0} C46,${21 + y0} 43,${14 + y0} 40,${9 + y0}`, { mirror: true, w: 0.8 }));
     parts.push(ell(39.6, 8.4 + y0, 1.8, 2.6, { ink: 'solid', mirror: true }, -30));
   }
-  return { parts };
+  return { parts, anchors: { head: { x: 50, y: 26 + y0, s: 0.9 }, back: { x: 50, y: 40 + y0, s: 0.8 } } };
 }
 
-function snail(s: SnailArt): Drawing {
+export function snail(s: SnailArt): Drawing {
   const body = s.c3 ?? '#d8c3a2';
   const parts: Part[] = [];
   const t = s.small ? 'translate(10 16) scale(0.8)' : undefined;
@@ -358,10 +194,10 @@ function snail(s: SnailArt): Drawing {
   }
   parts.push(path(spiral(46, 53, 22, 2.3), { w: 0.9 * w, t }));
   parts.push(ell(34, 38, 5, 2.6, { fill: '#ffffff', fillOpacity: 0.5, ink: 'none', detail: true, t }, -35));
-  return { parts };
+  return { parts, anchors: s.small ? { head: { x: 79, y: 59, s: 0.65, rot: 35 }, back: { x: 45.2, y: 38.4, s: 0.85 }, wings: { x: 45.2, y: 57, s: 0.8 } } : { head: { x: 86, y: 53, s: 0.95, rot: 35 }, back: { x: 44, y: 28, s: 1 }, wings: { x: 44, y: 51, s: 1 } } };
 }
 
-function dragonfly(s: DragonflyArt): Drawing {
+export function dragonfly(s: DragonflyArt): Drawing {
   const sl = !!s.slender;
   const wing = s.c3 ?? '#cfe3ea';
   const eye = s.c2 ?? shade(s.c1, 0.6);
@@ -385,10 +221,10 @@ function dragonfly(s: DragonflyArt): Drawing {
   const ex = sl ? 43.5 : 45;
   parts.push(circ(ex, 15.5, sl ? 4.2 : 6, { fill: eye, mirror: true }));
   parts.push(circ(ex - 1.2, 14, 1.2, { fill: '#ffffff', ink: 'none', mirror: true, detail: true }));
-  return { parts };
+  return { parts, anchors: { head: { x: 50, y: 11, s: 0.8 }, back: { x: 50, y: 26, s: 0.7 } } };
 }
 
-function caterpillar(s: CaterpillarArt): Drawing {
+export function caterpillar(s: CaterpillarArt): Drawing {
   const parts: Part[] = [];
   const head = s.c2 ?? shade(s.c1, 0.8);
   // an arched body, tail on the left, head raised on the right
@@ -431,10 +267,10 @@ function caterpillar(s: CaterpillarArt): Drawing {
   parts.push(circ(hx + 3.5, hy - 2, 1.5, { ink: 'solid', detail: true }));
   parts.push(path(`M${hx + 5},${hy + 4} Q${hx + 7},${hy + 6} ${hx + 8},${hy + 3}`, { w: 0.6, detail: true }));
   parts.push(line(hx + 1, hy - 8.5, hx + 2, hy - 13, { w: 0.8 }), line(hx + 5, hy - 7.5, hx + 8, hy - 11.5, { w: 0.8 }));
-  return { parts };
+  return { parts, anchors: { head: { x: 85, y: 50, s: 0.85 }, back: { x: 50, y: 50, s: 0.9 }, wings: { x: 50, y: 58, s: 0.8 } } };
 }
 
-function bee(s: BeeArt): Drawing {
+export function bee(s: BeeArt): Drawing {
   const dark = s.c2 ?? INK;
   const wing = s.c3 ?? '#dbe8ee';
   const parts: Part[] = [];
@@ -461,7 +297,7 @@ function bee(s: BeeArt): Drawing {
   parts.push(circ(50, 24, 7, { fill: dark }));
   parts.push(ell(45.5, 23, 2.4, 3.8, { ink: 'solid', mirror: true }));
   parts.push(poly('47.5,18 45,11 40,8', { mirror: true, w: 0.8 }));
-  return { parts };
+  return { parts, anchors: { head: { x: 50, y: 18, s: 0.9 }, back: { x: 50, y: 31, s: 0.9 } } };
 }
 
 function domeMushroom(x: number, y: number, sc: number, s: MushroomArt, withGround: boolean): Part[] {
@@ -486,8 +322,8 @@ function domeMushroom(x: number, y: number, sc: number, s: MushroomArt, withGrou
   return parts;
 }
 
-function mushroom(s: MushroomArt): Drawing {
-  if (s.cap === 'dome') return { parts: domeMushroom(50, 90, 1, s, true) };
+export function mushroom(s: MushroomArt): Drawing {
+  if (s.cap === 'dome') return { parts: domeMushroom(50, 90, 1, s, true), anchors: { head: { x: 50, y: 25, s: 1 }, back: { x: 50, y: 25, s: 1 }, wings: { x: 50, y: 70, s: 0.8 } } };
   if (s.cap === 'cluster') {
     const parts: Part[] = [path('M14,90 C40,93 64,93 88,90', { w: 0.8 })];
     parts.push(...domeMushroom(30, 90, 0.5, s, false));
@@ -496,6 +332,7 @@ function mushroom(s: MushroomArt): Drawing {
     return {
       parts,
       glows: s.glow ? [{ x: 52, y: 52, r: 26 }, { x: 30, y: 66, r: 15 }, { x: 72, y: 72, r: 12 }] : undefined,
+      anchors: { head: { x: 52, y: 45, s: 0.75 }, back: { x: 52, y: 45, s: 0.75 } },
     };
   }
   // bell / inkcap
@@ -512,10 +349,10 @@ function mushroom(s: MushroomArt): Drawing {
     parts.push(path(`M${x - 2},${y} L${x},${y + 2.5} L${x + 2},${y}`, { w: 0.5, detail: true }));
   }
   for (const [x, y] of [[35, 67], [47, 69], [60, 68]] as P[]) parts.push(ell(x, y, 1.4, 2.6, { ink: 'solid', detail: true }));
-  return { parts };
+  return { parts, anchors: { head: { x: 50, y: 15, s: 1 }, back: { x: 50, y: 15, s: 1 }, wings: { x: 50, y: 74, s: 0.8 } } };
 }
 
-function frog(s: FrogArt): Drawing {
+export function frog(s: FrogArt): Drawing {
   const spot = s.c2 ?? shade(s.c1, 0.65);
   const eye = s.c3 ?? '#e2b64a';
   const parts: Part[] = [];
@@ -536,10 +373,10 @@ function frog(s: FrogArt): Drawing {
   parts.push(circ(40, 26, 7, { fill: eye, mirror: true }));
   parts.push(ell(40, 26, 3.8, 2.1, { ink: 'solid', mirror: true }));
   parts.push(circ(38.5, 24.4, 1.2, { fill: '#ffffff', ink: 'none', mirror: true, detail: true }));
-  return { parts };
+  return { parts, anchors: { head: { x: 50, y: 21, s: 1 }, back: { x: 50, y: 46, s: 1 }, wings: { x: 50, y: 38, s: 1.1 } } };
 }
 
-function newt(s: NewtArt): Drawing {
+export function newt(s: NewtArt): Drawing {
   const spot = s.c2 ?? '#e07a2e';
   const parts: Part[] = [];
   const legs: [string, P][] = [
@@ -559,154 +396,5 @@ function newt(s: NewtArt): Drawing {
   }
   if (s.c3) parts.push(path('M51.5,20 C51,28 49,40 46.5,50 C46,60 50,66 54,72', { ink: 'none', paint: { color: s.c3, width: 1.2, opacity: 0.8 }, detail: true }));
   parts.push(circ(46.6, 9.5, 1.4, { ink: 'solid' }), circ(53.4, 9.5, 1.4, { ink: 'solid' }));
-  return { parts };
-}
-
-function draw(spec: ArtSpec): Drawing {
-  switch (spec.plan) {
-    case 'beetle': return beetle(spec);
-    case 'moth': return moth(spec);
-    case 'snail': return snail(spec);
-    case 'dragonfly': return dragonfly(spec);
-    case 'caterpillar': return caterpillar(spec);
-    case 'bee': return bee(spec);
-    case 'mushroom': return mushroom(spec);
-    case 'frog': return frog(spec);
-    case 'newt': return newt(spec);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Composer
-
-export type RenderOptions = {
-  mode: RenderMode;
-  /** Base ink width in box units (100 = full width). */
-  ink?: number;
-  /** Unique id prefix: needed when several SVGs share one document. */
-  uid?: string;
-  /** Add classes / pathLength so CSS can animate the drawing in. */
-  animate?: boolean;
-  /** Seed for the wobble, so each species wobbles a little differently. */
-  seed?: number;
-};
-
-const attrs = (a: Attrs) =>
-  Object.entries(a)
-    .map(([k, v]) => `${k}="${typeof v === 'number' ? r2(v) : v}"`)
-    .join(' ');
-
-const MIRROR = 'matrix(-1 0 0 1 100 0)';
-
-export function renderSpecimen(spec: ArtSpec, opts: RenderOptions): string {
-  const { mode } = opts;
-  const ink = opts.ink ?? 1.5;
-  const uid = opts.uid ?? 's';
-  const seed = opts.seed ?? 3;
-  const drawing = draw(spec);
-  const out: string[] = [];
-  let inkIndex = 0;
-  const inkCount = drawing.parts.reduce((n, p) => n + ((p.ink ?? 'line') === 'line' ? (p.mirror ? 2 : 1) : 0), 0);
-
-  const emit = (p: Part, tf: string | undefined) => {
-    const base = attrs(p.a);
-    const tAttr = tf ? ` transform="${tf}"` : '';
-    // shapes that already carry their own transform (rotated ellipses) get wrapped
-    const wrap = (inner: string) => (tf ? `<g${tAttr}>${inner}</g>` : inner);
-    const sw = r2(ink * (p.w ?? 1));
-    const inkMode = p.ink ?? 'line';
-
-    if (mode === 'silhouette') {
-      if (p.detail) return;
-      if (p.fill && (p.fillOpacity ?? 1) >= 0.4) {
-        out.push(wrap(`<${p.tag} ${base} fill="${INK}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>`));
-      } else if (p.paint) {
-        // painted stripes vanish into the silhouette
-      } else if (inkMode === 'solid') {
-        out.push(wrap(`<${p.tag} ${base} fill="${INK}"/>`));
-      } else if (inkMode === 'line' || p.fill) {
-        out.push(wrap(`<${p.tag} ${base} fill="none" stroke="${INK}" stroke-width="${r2(sw * 1.4)}" stroke-linecap="round" stroke-linejoin="round"/>`));
-      }
-      return;
-    }
-
-    const opaque = p.fill && (p.fillOpacity ?? 1) >= 0.6;
-    if (p.fill && opaque) {
-      out.push(wrap(`<${p.tag} ${base} fill="${PAPER}"${opts.animate ? ' class="occ"' : ''}/>`));
-    }
-    if (p.fill && mode === 'painted') {
-      const fo = p.fillOpacity ?? 0.92;
-      const edge = shade(p.fill, 0.72);
-      const off = 'translate(0.9 0.7)';
-      const t2 = tf ? `${off} ${tf}` : off;
-      out.push(
-        `<g transform="${t2}"${opts.animate ? ' class="wash"' : ''}><${p.tag} ${base} fill="${p.fill}" fill-opacity="${fo}" stroke="${edge}" stroke-opacity="${r2(fo * 0.4)}" stroke-width="${r2(ink * 1.2)}"/></g>`,
-      );
-    }
-    if (p.paint && mode === 'painted') {
-      out.push(
-        wrap(`<${p.tag} ${base} fill="none" stroke="${p.paint.color}" stroke-width="${p.paint.width}" stroke-opacity="${p.paint.opacity ?? 0.9}" stroke-linecap="round"${opts.animate ? ' class="wash"' : ''}/>`),
-      );
-    }
-    if (inkMode === 'line') {
-      const anim = opts.animate
-        ? ` pathLength="1" class="ink" style="--i:${r2(inkIndex++ / Math.max(1, inkCount))}"`
-        : '';
-      out.push(
-        wrap(`<${p.tag} ${base} fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"${anim}/>`),
-      );
-    } else if (inkMode === 'solid') {
-      out.push(wrap(`<${p.tag} ${base} fill="${INK}" stroke="${INK}" stroke-width="${r2(sw * 0.4)}"${opts.animate ? ' class="ink-solid"' : ''}/>`));
-    }
-  };
-
-  for (const p of drawing.parts) {
-    emit(p, p.t);
-    if (p.mirror) emit(p, p.t ? `${MIRROR} ${p.t}` : MIRROR);
-  }
-
-  const glow =
-    drawing.glows && spec.glow && mode !== 'silhouette'
-      ? `<g filter="url(#${uid}-blur)"${opts.animate ? ' class="wash"' : ''}>${drawing.glows
-          .map((g) => `<circle cx="${g.x}" cy="${g.y}" r="${g.r}" fill="${spec.glow}" opacity="${mode === 'painted' ? 0.75 : 0.35}"/>`)
-          .join('')}</g>`
-      : '';
-
-  const grain =
-    mode === 'silhouette'
-      ? ''
-      : `<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="${seed + 7}" result="g"/>` +
-        `<feColorMatrix in="g" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="gray"/>` +
-        `<feComposite in="wob" in2="gray" operator="arithmetic" k1="0.3" k2="0.72" k3="0" k4="0"/>`;
-
-  const defs =
-    `<defs>` +
-    `<filter id="${uid}-wob" filterUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${seed}" result="n"/>` +
-    `<feDisplacementMap in="SourceGraphic" in2="n" scale="${mode === 'silhouette' ? 1.6 : 2.2}" xChannelSelector="R" yChannelSelector="G" result="wob"/>` +
-    grain +
-    `</filter>` +
-    `<filter id="${uid}-blur" filterUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><feGaussianBlur stdDeviation="6"/></filter>` +
-    `</defs>`;
-
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">` +
-    defs +
-    glow +
-    `<g filter="url(#${uid}-wob)"${mode === 'silhouette' ? ' opacity="0.85"' : ''}>${out.join('')}</g>` +
-    `</svg>`
-  );
-}
-
-const urlCache = new Map<string, string>();
-
-/** A data: URL for an <img>, cached per species/mode/size. */
-export function specimenUrl(key: string, spec: ArtSpec, mode: RenderMode, ink = 1.5, seed = 3): string {
-  const k = `${key}|${mode}|${ink}`;
-  let url = urlCache.get(k);
-  if (!url) {
-    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderSpecimen(spec, { mode, ink, seed }));
-    urlCache.set(k, url);
-  }
-  return url;
+  return { parts, anchors: { head: { x: 50, y: 12, s: 0.75 }, back: { x: 49, y: 38, s: 0.8 }, wings: { x: 48, y: 38, s: 0.9 } } };
 }

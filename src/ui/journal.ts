@@ -18,6 +18,12 @@ const HABITATS: Habitat[] = ['town', 'meadow', 'woodland', 'waterside'];
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** A four-pointed sparkle: the mark of a mythical creature. */
+const sparkle = (size: number) =>
+  `<svg class="sparkle" width="${size}" height="${size}" viewBox="-6 -6 12 12" aria-hidden="true"><path d="M0,-5.5 Q0.8,-0.8 5.5,0 Q0.8,0.8 0,5.5 Q-0.8,0.8 -5.5,0 Q-0.8,-0.8 0,-5.5 Z" fill="currentColor"/></svg>`;
+
+type Filter = Habitat | 'mythical' | 'all';
+
 export function imageFor(sp: Species, count: number, size: 'small' | 'large' = 'small'): string {
   const stage = stageFor(sp, count);
   if (sp.image && stage !== 'unknown') return sp.image;
@@ -31,7 +37,7 @@ function stars(r: Rarity): string {
 }
 
 export function openJournal(ctx: Ctx): void {
-  let filter: Habitat | 'all' = 'all';
+  let filter: Filter = 'all';
   const root = document.createElement('div');
   root.className = 'overlay journal paper';
   root.setAttribute('role', 'dialog');
@@ -44,7 +50,7 @@ export function openJournal(ctx: Ctx): void {
     const found = SPECIES.filter((s) => e[s.id]);
     const painted = SPECIES.filter((s) => ['painted', 'studied'].includes(stageFor(s, e[s.id]?.count ?? 0))).length;
     const studied = SPECIES.filter((s) => stageFor(s, e[s.id]?.count ?? 0) === 'studied').length;
-    const list = SPECIES.filter((s) => filter === 'all' || s.habitats.includes(filter));
+    const list = SPECIES.filter((s) => filter === 'all' || (filter === 'mythical' ? s.mythical : s.habitats.includes(filter)));
 
     root.innerHTML = `
       <header class="jhead">
@@ -57,6 +63,7 @@ export function openJournal(ctx: Ctx): void {
       <nav class="tabs" aria-label="Filter by habitat">
         <button type="button" data-f="all" class="${filter === 'all' ? 'on' : ''}">All</button>
         ${HABITATS.map((h) => `<button type="button" data-f="${h}" class="${filter === h ? 'on' : ''}" aria-label="${HABITAT_LABEL[h]}">${habitatIcon(h, 18)}</button>`).join('')}
+        <button type="button" data-f="mythical" class="${filter === 'mythical' ? 'on' : ''}" aria-label="Mythical creatures">${sparkle(16)}</button>
       </nav>
       <div class="entries">
         ${list
@@ -64,7 +71,7 @@ export function openJournal(ctx: Ctx): void {
             const count = e[s.id]?.count ?? 0;
             const stage = stageFor(s, count);
             return `<button type="button" class="entry ${stage}" data-id="${s.id}">
-              <span class="no">No. ${pad(s.num)}</span>
+              <span class="no">No. ${pad(s.num)}${s.mythical ? ` <span class="myth" title="Mythical">${sparkle(10)}</span>` : ''}</span>
               <img alt="" src="${imageFor(s, count)}" loading="lazy">
               <span class="name">${stage === 'unknown' ? '? ? ?' : s.name}</span>
               <span class="clues">${s.habitats.map((h) => habitatIcon(h, 13)).join('')}</span>
@@ -87,7 +94,7 @@ export function openJournal(ctx: Ctx): void {
     root.querySelector('.close')!.addEventListener('click', close);
     root.querySelectorAll<HTMLButtonElement>('.tabs button').forEach((b) =>
       b.addEventListener('click', () => {
-        filter = b.dataset.f as Habitat | 'all';
+        filter = b.dataset.f as Filter;
         render();
       }),
     );
@@ -166,7 +173,7 @@ function openPlate(sp: Species, save: SaveData): void {
     </div>
     <h2 class="hand">${known ? sp.name : 'Unknown specimen'}</h2>
     <p class="latin">${known ? sp.latin : '&nbsp;'}</p>
-    <p class="rarity">${RARITY_LABEL[sp.rarity]}</p>
+    <p class="rarity">${RARITY_LABEL[sp.rarity]}${sp.mythical ? ` · <span class="mythical">${sparkle(12)} Mythical</span>` : ''}</p>
     <div class="chips">${where}</div>
     <div class="chips">${when}</div>
     <div class="notes">${notes}</div>
