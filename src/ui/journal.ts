@@ -2,6 +2,7 @@ import { specimenUrl } from '../art';
 import { eraseJournal, exportJournal, importJournal, stageFor, toNextStage, type SaveData } from '../save';
 import { HABITAT_LABEL, RARITY_LABEL, SPECIES, type Habitat, type Rarity, type Species } from '../species';
 import { TIME_LABEL, type TimeOfDay } from '../time';
+import { variantArt, variantName } from '../variants';
 import { ICON, habitatIcon, timeIcon } from './icons';
 import { toast, toastAfterReload } from './toast';
 
@@ -24,12 +25,38 @@ const sparkle = (size: number) =>
 
 type Filter = Habitat | 'mythical' | 'all';
 
+/** A small pencil: the mark of a fine sketch. */
+const ICON_PENCIL = `<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5 L3.4 10.2 L11 2.6 L13.4 5 L5.8 12.6 Z M10 3.6 L12.4 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+
 export function imageFor(sp: Species, count: number, size: 'small' | 'large' = 'small'): string {
   const stage = stageFor(sp, count);
   if (sp.image && stage !== 'unknown') return sp.image;
   const ink = size === 'large' ? 1.15 : 1.5;
   if (stage === 'unknown') return specimenUrl(sp.id, sp.art, 'silhouette', ink, sp.num);
   return specimenUrl(sp.id, sp.art, stage === 'sketched' ? 'sketch' : 'painted', ink, sp.num);
+}
+
+/** A species' colour variant, always painted. */
+export function variantImage(sp: Species, size: 'small' | 'large' = 'small'): string {
+  if (sp.image) return sp.image;
+  return specimenUrl(`${sp.id}~v`, variantArt(sp.id, sp.art), 'painted', size === 'large' ? 1.15 : 1.5, sp.num);
+}
+
+/** Your own drawings can't be recoloured, so their variants get a tint instead. */
+export const tintClass = (sp: Species, variant: boolean) => (variant && sp.image ? 'tint' : '');
+
+/** How a live critter looks, on the map or in the field: a silhouette until
+ *  you've found it, then as in your journal; variants show off their colours. */
+export function lookImage(sp: Species, count: number, variant: boolean): string {
+  if (count === 0) return specimenUrl(sp.id, sp.art, 'silhouette', 2, sp.num);
+  return variant ? variantImage(sp) : imageFor(sp, count);
+}
+
+/** Through your glass you can make out more: an unknown critter shows as a
+ *  pencil sketch (or in its colours, if it's a variant). */
+export function peekImage(sp: Species, count: number, variant: boolean): string {
+  if (count > 0 || sp.image) return lookImage(sp, count, variant);
+  return variant ? variantImage(sp) : specimenUrl(sp.id, sp.art, 'sketch', 2, sp.num);
 }
 
 function stars(r: Rarity): string {
@@ -50,6 +77,12 @@ export function openJournal(ctx: Ctx): void {
     const found = SPECIES.filter((s) => e[s.id]);
     const painted = SPECIES.filter((s) => ['painted', 'studied'].includes(stageFor(s, e[s.id]?.count ?? 0))).length;
     const studied = SPECIES.filter((s) => stageFor(s, e[s.id]?.count ?? 0) === 'studied').length;
+    const variants = SPECIES.filter((s) => e[s.id]?.variants).length;
+    const fine = SPECIES.filter((s) => e[s.id]?.fine).length;
+    const extras = [
+      variants ? `${variants} colour variant${variants > 1 ? 's' : ''}` : '',
+      fine ? `${fine} fine sketch${fine > 1 ? 'es' : ''}` : '',
+    ].filter(Boolean);
     const list = SPECIES.filter((s) => filter === 'all' || (filter === 'mythical' ? s.mythical : s.habitats.includes(filter)));
 
     root.innerHTML = `
@@ -57,6 +90,7 @@ export function openJournal(ctx: Ctx): void {
         <div>
           <h1 class="hand">Field Journal</h1>
           <p class="sub">${found.length} of ${SPECIES.length} species observed · ${painted} painted · ${studied} studied</p>
+          ${extras.length ? `<p class="sub">${extras.join(' · ')}</p>` : ''}
         </div>
         <button class="icon-btn close" type="button" aria-label="Close journal">${ICON.close}</button>
       </header>
@@ -70,8 +104,12 @@ export function openJournal(ctx: Ctx): void {
           .map((s) => {
             const count = e[s.id]?.count ?? 0;
             const stage = stageFor(s, count);
+            const marks =
+              (e[s.id]?.variants ? `<span class="vdot" style="background:${variantArt(s.id, s.art).c1}" title="Colour variant found"></span>` : '') +
+              (e[s.id]?.fine ? `<span class="fine-mark" title="Fine sketch">${ICON_PENCIL}</span>` : '');
             return `<button type="button" class="entry ${stage}" data-id="${s.id}">
               <span class="no">No. ${pad(s.num)}${s.mythical ? ` <span class="myth" title="Mythical">${sparkle(10)}</span>` : ''}</span>
+              ${marks ? `<span class="marks">${marks}</span>` : ''}
               <img alt="" src="${imageFor(s, count)}" loading="lazy">
               <span class="name">${stage === 'unknown' ? '? ? ?' : s.name}</span>
               <span class="clues">${s.habitats.map((h) => habitatIcon(h, 13)).join('')}</span>
@@ -172,14 +210,16 @@ function openPlate(sp: Species, save: SaveData): void {
     <div class="plate-art ${stage}">
       <img alt="${known ? sp.name : 'Unknown specimen'}" src="${imageFor(sp, count, 'large')}">
       ${stage === 'studied' ? '<span class="seal hand">Studied</span>' : ''}
+      ${entry?.fine ? '<span class="stamp hand">Fine sketch</span>' : ''}
     </div>
+    ${known ? variantSlot(sp, entry?.variants ?? 0) : ''}
     <h2 class="hand">${known ? sp.name : 'Unknown specimen'}</h2>
     <p class="latin">${known ? sp.latin : '&nbsp;'}</p>
     <p class="rarity">${RARITY_LABEL[sp.rarity]}${sp.mythical ? ` · <span class="mythical">${sparkle(12)} Mythical</span>` : ''}</p>
     <div class="chips">${where}</div>
     <div class="chips">${when}</div>
     <div class="notes">${notes}</div>
-    ${entry ? `<p class="muted meta">Sightings: ${count} · First observed ${firstSeen}</p>` : ''}
+    ${entry ? `<p class="muted meta">Sightings: ${count}${entry.fine ? ` · Fine sketches: ${entry.fine}` : ''} · First observed ${firstSeen}</p>` : ''}
     <ol class="stages" aria-label="Journal progress">
       ${(['sketched', 'painted', 'studied'] as const)
         .map((s, i) => `<li class="${['sketched', 'painted', 'studied'].indexOf(stage) >= i ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</li>`)
@@ -191,6 +231,20 @@ function openPlate(sp: Species, save: SaveData): void {
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
   });
+}
+
+/** Each plate has a corner for the species' colour variant, empty until you meet one. */
+function variantSlot(sp: Species, seen: number): string {
+  if (!seen) {
+    return `<div class="variant-slot">
+      <span class="q" aria-hidden="true">?</span>
+      <p><b class="hand">Colour variant</b><br><span class="muted">Not yet seen. About 1 critter in 40 turns up in unusual colours; look for the sparkle.</span></p>
+    </div>`;
+  }
+  return `<div class="variant-slot found">
+    <img alt="${variantName(sp.id, sp.art)} variant" class="${tintClass(sp, true)}" src="${variantImage(sp, 'large')}">
+    <p><b class="hand">${variantName(sp.id, sp.art)} variant</b><br><span class="muted">Seen ${seen === 1 ? 'once' : `${seen} times`}.</span></p>
+  </div>`;
 }
 
 /** Ask before wiping the journal; keeping it is the default. */

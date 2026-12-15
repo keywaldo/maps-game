@@ -14,6 +14,7 @@ import { distanceM, fromTile, tileSizeM, toTile, type LatLng } from './geo';
 import { hash32, hashUnit, mulberry32 } from './rng';
 import { SPECIES, type Habitat, type Rarity, type Species } from './species';
 import type { TimeOfDay } from './time';
+import { VARIANT_CHANCE } from './variants';
 
 export const SPAWN_ZOOM = 19;
 export const SPAWN_PERIOD_MS = 20 * 60 * 1000;
@@ -28,6 +29,8 @@ export type SpawnSite = {
   expiresAt: number;
   /** Two dice rolls for choosing the rarity tier and the species. */
   rolls: [number, number];
+  /** An unusual colour variant (about 1 in 40). */
+  variant: boolean;
 };
 
 export function spawnSitesNear(center: LatLng, radiusM: number, now: number): SpawnSite[] {
@@ -59,6 +62,8 @@ export function siteAt(x: number, y: number, now: number): SpawnSite | null {
     startsAt: Math.round((window - phase) * SPAWN_PERIOD_MS),
     expiresAt: Math.round((window + 1 - phase) * SPAWN_PERIOD_MS),
     rolls: [rng(), rng()],
+    // rolled last, so adding it didn't change which critters appear where
+    variant: rng() < VARIANT_CHANCE,
   };
 }
 

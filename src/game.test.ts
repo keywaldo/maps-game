@@ -7,6 +7,9 @@ import { eraseJournal, importJournal, recordObservation, stageFor, type SaveData
 import { candidates, pickSpecies, SPAWN_CHANCE, spawnSitesNear } from './spawns';
 import { SPECIES, SPECIES_BY_ID, type Habitat } from './species';
 import { timeOfDay, type TimeOfDay } from './time';
+import { createMotion, gaitFor, SPEED } from './ui/motion';
+import { mulberry32 } from './rng';
+import { VARIANT_CHANCE, variantArt, variantName } from './variants';
 
 const HABITATS: Habitat[] = ['town', 'meadow', 'woodland', 'waterside'];
 const TIMES: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
@@ -42,6 +45,20 @@ describe('spawns', () => {
     }
     expect(sites / area).toBeGreaterThan(SPAWN_CHANCE * 0.8);
     expect(sites / area).toBeLessThan(SPAWN_CHANCE * 1.2);
+  });
+
+  it('include a colour variant about 1 time in 40', () => {
+    let sites = 0;
+    let variants = 0;
+    for (let h = 0; h < 48; h++) {
+      for (const s of spawnSitesNear(PARK, 800, NOW + h * 20 * 60 * 1000)) {
+        sites++;
+        if (s.variant) variants++;
+      }
+    }
+    expect(sites).toBeGreaterThan(3000);
+    expect(variants / sites).toBeGreaterThan(VARIANT_CHANCE * 0.7);
+    expect(variants / sites).toBeLessThan(VARIANT_CHANCE * 1.3);
   });
 
   it('change over time, a few at a time', () => {
@@ -105,6 +122,63 @@ describe('species', () => {
   });
 });
 
+describe('colour variants', () => {
+  it('every species has one, in clearly different colours, with a name', () => {
+    for (const sp of SPECIES) {
+      const v = variantArt(sp.id, sp.art);
+      expect(v.plan).toBe(sp.art.plan);
+      expect(v.c1, sp.id).not.toBe(sp.art.c1);
+      expect(variantName(sp.id, sp.art)).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/);
+      expect(() => renderSpecimen(v, { mode: 'painted' })).not.toThrow();
+    }
+  });
+
+  it('are the same every time', () => {
+    const sp = SPECIES[10];
+    expect(variantArt(sp.id, sp.art)).toEqual(variantArt(sp.id, sp.art));
+  });
+});
+
+describe('critter movement', () => {
+  const box = { w: 320, h: 260, pad: 42 };
+
+  it('every species has a way of moving', () => {
+    for (const sp of SPECIES) expect(gaitFor(sp.art).gait, sp.id).toBeTruthy();
+  });
+
+  it('stays inside the field, for every gait and rarity', () => {
+    const gaits = new Set(SPECIES.map((s) => gaitFor(s.art).gait));
+    expect(gaits.size).toBeGreaterThanOrEqual(8);
+    for (const gait of gaits) {
+      for (const speed of Object.values(SPEED)) {
+        const m = createMotion(gait, 'front', box, speed, mulberry32(7));
+        let moved = 0;
+        let last = { ...m.step(0.016) };
+        for (let i = 0; i < 60 * 30; i++) {
+          const p = m.step(1 / 60);
+          // a hop or flutter lifts it a little above its patch of ground
+          expect(p.x, gait).toBeGreaterThanOrEqual(box.pad - 0.01);
+          expect(p.x, gait).toBeLessThanOrEqual(box.w - box.pad + 0.01);
+          expect(p.y, gait).toBeGreaterThanOrEqual(box.pad - 30);
+          expect(p.y, gait).toBeLessThanOrEqual(box.h - box.pad + 0.01);
+          moved += Math.hypot(p.x - last.x, p.y - last.y);
+          last = { ...p };
+        }
+        expect(moved, `${gait} should get about`).toBeGreaterThan(100);
+      }
+    }
+  });
+
+  it('is the same for the same spawn', () => {
+    const run = () => {
+      const m = createMotion('dart', 'turn', box, 1, mulberry32(42));
+      for (let i = 0; i < 200; i++) m.step(1 / 60);
+      return { ...m.pose };
+    };
+    expect(run()).toEqual(run());
+  });
+});
+
 describe('time of day', () => {
   it('follows the sun', () => {
     // Boston, midsummer (UTC-4)
@@ -148,6 +222,18 @@ describe('journal', () => {
     expect(r2.after).toBe('studied');
   });
 
+  it('counts colour variants and fine sketches', () => {
+    const save = fresh();
+    const sp = SPECIES_BY_ID.get('teacup-snail')!;
+    const a = recordObservation(save, sp, 's1', [0, 0], { variant: true, fine: true });
+    expect(a).toMatchObject({ isNew: true, newVariant: true, firstFine: true });
+    const b = recordObservation(save, sp, 's2', [0, 0], { fine: false });
+    expect(b).toMatchObject({ newVariant: false, firstFine: false });
+    const c = recordObservation(save, sp, 's3', [0, 0], { variant: true, fine: true });
+    expect(c).toMatchObject({ newVariant: false, firstFine: false });
+    expect(save.entries[sp.id]).toMatchObject({ count: 3, variants: 2, fine: 2 });
+  });
+
   it('can be erased completely', () => {
     const data: SaveData = { v: 1, entries: {}, seen: {}, lastPos: [42.35, -71.07], wander: true };
     recordObservation(data, SPECIES[0], 'spawn-1', [42.35, -71.07]);
@@ -167,5 +253,9 @@ describe('journal', () => {
     expect(save.entries['moonfrog'].count).toBe(1);
     expect(save.entries['not-a-bug']).toBeUndefined();
     expect(() => importJournal(save, '{"hello":1}')).toThrow();
+    // variants and fine sketches come across too
+    const more = JSON.stringify({ v: 1, entries: { 'moss-snail': { count: 1, first: 900, last: 900, variants: 1, fine: 3 } } });
+    expect(importJournal(save, more)).toBe(1);
+    expect(save.entries['moss-snail']).toMatchObject({ count: 5, first: 50, variants: 1, fine: 3 });
   });
 });

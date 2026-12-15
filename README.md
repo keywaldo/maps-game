@@ -16,9 +16,18 @@ There's no battling, trading or shop: you walk, look and collect.
   the real sun position where you're standing, so the night moths come out when it
   actually gets dark.
 - **Get close and sketch.** When you're within 30 m (the ring around you shows
-  exactly how far), a critter gets a dashed
-  red ring. Tap it, then **press and hold** to sketch it. Rarer critters take
-  longer to draw.
+  exactly how far), a critter gets a dashed red ring. Tap it and it scurries about
+  in a little field. Touch and hold to raise your **magnifying glass**, and keep the
+  critter in it: your sketch fills in only while it's in view, and the glass shows
+  what an unknown critter really looks like. Each kind moves its own way (snails
+  creep, beetles dart and stop, moths flutter, frogs hop, wisps blink about), and
+  rarer ones are quicker and more skittish. Nothing ever gets away: losing it just
+  pauses the sketch.
+- **Fine sketches.** Keep it in your glass for most of the time and you earn a
+  **fine sketch** stamp on its journal page.
+- **Colour variants.** About 1 critter in 40 turns up in unusual colours, with a
+  sparkle on the map. Each species has one variant, and its journal page has a
+  corner waiting for it. Friends see the same variants.
 - **Fill the journal.** There are 150 species in four rarities, from garden snails
   and pond fish to wilder things: pocket dragons, will-o'-the-wisps and a mouse in a
   top hat. Mythical creatures are marked ✦ in the journal. Seeing a species
@@ -81,7 +90,14 @@ It's a static site: the build output is just files in `dist/`.
   colors and a few options, inked with a wobble filter and painted with a slightly
   offset wash. Mythical extras (horns, antlers, crowns, halos, hats, wings, crystals,
   sprouts, sparkles) can go on any of them. Run `npm run dev` and open
-  `/gallery.html` to see every drawing; `?from=35&to=60` narrows it down.
+  `/gallery.html` to see every drawing; `?from=35&to=60` narrows it down, and
+  `&variants=yes` adds each colour variant.
+- **Colour variants** come from `src/variants.ts`: each species' colours are turned
+  round the color wheel by an amount picked from its id. `VARIANT_CHANCE` sets how
+  often they appear.
+- **Sketching:** how each kind of critter moves is in `src/ui/motion.ts`. In
+  `src/ui/observe.ts`, `TRACK_MS` sets how long each rarity takes to sketch and
+  `FINE_SHARE` how steady you need to be for a fine sketch.
 - **Tuning:** `SPAWN_CHANCE` and `SPAWN_PERIOD_MS` in `src/spawns.ts` set how
   busy the map is. `REACH_M` in `src/main.ts` sets how close you need to be.
 - **App icons:** `npm run icons` regenerates them from the ladybird drawing.

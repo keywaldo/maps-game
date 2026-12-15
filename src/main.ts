@@ -9,7 +9,6 @@ import { Map as MLMap, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre
 // MapLibre finds its worker next to its own file, which bundlers move; point it at the copy Vite ships.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { registerSW } from 'virtual:pwa-register';
-import { specimenUrl } from './art';
 import { circlePolygon, distanceM, type LatLng } from './geo';
 import { habitatAt } from './habitat';
 import { addPatternImage, journalStyle } from './mapStyle';
@@ -19,7 +18,7 @@ import { pickSpecies, spawnSitesNear, type SpawnSite } from './spawns';
 import { HABITAT_LABEL, SPECIES, type Habitat, type Species } from './species';
 import { TIME_LABEL, timeOfDay } from './time';
 import { ICON, habitatIcon, timeIcon } from './ui/icons';
-import { imageFor, openJournal } from './ui/journal';
+import { lookImage, openJournal, tintClass } from './ui/journal';
 import { openObservation } from './ui/observe';
 import { showPendingToast, toast } from './ui/toast';
 
@@ -269,32 +268,37 @@ function refresh() {
 }
 
 /** Critters on the map look the way they do in your journal: a silhouette
- *  until found, then your sketch, and in colour once you've painted it. */
-function setCritterLook(el: HTMLButtonElement, species: Species) {
+ *  until found, then your sketch, and in colour once you've painted it.
+ *  Colour variants sparkle, and show their colours once you know the species. */
+function setCritterLook(live: Live) {
+  const { el, species, site } = live;
   const count = save.entries[species.id]?.count ?? 0;
   el.classList.toggle('unknown', count === 0);
-  el.setAttribute('aria-label', count ? species.name : 'An unknown creature');
-  el.querySelector('img')!.src = count ? imageFor(species, count) : specimenUrl(species.id, species.art, 'silhouette', 2, species.num);
+  const what = count ? species.name : 'An unknown creature';
+  el.setAttribute('aria-label', site.variant ? `${what}, in unusual colours` : what);
+  const img = el.querySelector('img')!;
+  img.src = lookImage(species, count, site.variant);
+  img.className = tintClass(species, site.variant && count > 0);
 }
 
 function refreshCritterLooks(speciesId?: string) {
   for (const live of state.live.values()) {
-    if (!speciesId || live.species.id === speciesId) setCritterLook(live.el, live.species);
+    if (!speciesId || live.species.id === speciesId) setCritterLook(live);
   }
 }
 
 function addCritter(site: SpawnSite, species: Species, habitat: Habitat): Live {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `critter r-${species.rarity}`;
+  el.className = `critter r-${species.rarity}${site.variant ? ' variant' : ''}`;
   el.style.setProperty('--bob', `${(hash32(site.id) % 1000) / 1000}s`);
-  el.innerHTML = `<img alt=""><span class="shadow"></span>`;
-  setCritterLook(el, species);
+  el.innerHTML = `<img alt="">${site.variant ? '<span class="glint" aria-hidden="true"></span>' : ''}<span class="shadow"></span>`;
   const root = document.createElement('div');
   root.className = 'critter-marker';
   root.appendChild(el);
   const marker = new Marker({ element: root, anchor: 'bottom' }).setLngLat([site.lng, site.lat]).addTo(map);
   const live: Live = { site, species, habitat, marker, el };
+  setCritterLook(live);
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     tapCritter(live);
@@ -324,7 +328,8 @@ function tapCritter(live: Live) {
     habitat: live.habitat,
     count,
     seed: hash32(live.site.id),
-    record: () => recordObservation(save, live.species, live.site.id, [live.site.lat, live.site.lng]),
+    variant: live.site.variant,
+    record: (how) => recordObservation(save, live.species, live.site.id, [live.site.lat, live.site.lng], how),
     onClose: (observed) => {
       state.busy = false;
       if (observed) {

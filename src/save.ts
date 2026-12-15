@@ -7,6 +7,10 @@ export type Entry = {
   last: number;
   /** Rounded to ~100 m; only ever stored on this device. */
   firstWhere?: [number, number];
+  /** Sightings of its colour variant. */
+  variants?: number;
+  /** Sketches made while keeping it steadily in the glass. */
+  fine?: number;
 };
 
 export type SaveData = {
@@ -83,22 +87,49 @@ export function toNextStage(species: Species, count: number): { stage: Stage; le
   return null;
 }
 
-export type ObserveResult = { isNew: boolean; before: Stage; after: Stage; entry: Entry };
+export type ObserveResult = {
+  isNew: boolean;
+  before: Stage;
+  after: Stage;
+  entry: Entry;
+  /** This was a colour variant, and the first one of this species. */
+  newVariant: boolean;
+  /** This was a fine sketch, and the first fine one of this species. */
+  firstFine: boolean;
+};
 
-export function recordObservation(data: SaveData, species: Species, spawnId: string, where: [number, number]): ObserveResult {
+export type HowSeen = { variant?: boolean; fine?: boolean };
+
+export function recordObservation(
+  data: SaveData,
+  species: Species,
+  spawnId: string,
+  where: [number, number],
+  how: HowSeen = {},
+): ObserveResult {
   const now = Date.now();
   const prev = data.entries[species.id];
   const before = stageFor(species, prev?.count ?? 0);
   const entry: Entry = prev
     ? { ...prev, count: prev.count + 1, last: now }
     : { count: 1, first: now, last: now, firstWhere: [round3(where[0]), round3(where[1])] };
+  if (how.variant) entry.variants = (entry.variants ?? 0) + 1;
+  if (how.fine) entry.fine = (entry.fine ?? 0) + 1;
   data.entries[species.id] = entry;
   data.seen[spawnId] = now;
   persist(data);
-  return { isNew: !prev, before, after: stageFor(species, entry.count), entry };
+  return {
+    isNew: !prev,
+    before,
+    after: stageFor(species, entry.count),
+    entry,
+    newVariant: !!how.variant && entry.variants === 1,
+    firstFine: !!how.fine && entry.fine === 1,
+  };
 }
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
+const num = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
 
 export function exportJournal(data: SaveData): string {
   return JSON.stringify({ v: 1, entries: data.entries }, null, 1);
@@ -111,14 +142,20 @@ export function importJournal(data: SaveData, text: string): number {
   for (const [id, e] of Object.entries(incoming.entries ?? {})) {
     if (!SPECIES_BY_ID.has(id) || typeof e?.count !== 'number') continue;
     const mine = data.entries[id];
-    // merge: keep the larger count and the earliest first sighting
-    if (!mine || e.count > mine.count || e.first < mine.first) {
-      data.entries[id] = {
+    // merge: keep the larger counts and the earliest first sighting
+    const more = (k: 'variants' | 'fine') => (e[k] ?? 0) > (mine?.[k] ?? 0);
+    if (!mine || e.count > mine.count || e.first < mine.first || more('variants') || more('fine')) {
+      const merged: Entry = {
         count: Math.max(mine?.count ?? 0, e.count),
         first: Math.min(mine?.first ?? Infinity, e.first),
         last: Math.max(mine?.last ?? 0, e.last),
         firstWhere: mine && mine.first <= e.first ? mine.firstWhere : e.firstWhere,
       };
+      const variants = Math.max(mine?.variants ?? 0, num(e.variants));
+      const fine = Math.max(mine?.fine ?? 0, num(e.fine));
+      if (variants) merged.variants = variants;
+      if (fine) merged.fine = fine;
+      data.entries[id] = merged;
       n++;
     }
   }
