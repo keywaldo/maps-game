@@ -49,6 +49,22 @@ function prune(data: SaveData): SaveData {
   return data;
 }
 
+/**
+ * Wipe everything this app has saved on this phone. `data` is cleared in
+ * place, so anything still holding it can only ever save an empty journal.
+ */
+export function eraseJournal(data: SaveData): void {
+  data.entries = {};
+  data.seen = {};
+  delete data.lastPos;
+  delete data.wander;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // storage blocked: there was nothing saved to remove
+  }
+}
+
 export type Stage = 'unknown' | 'sketched' | 'painted' | 'studied';
 
 export function stageFor(species: Species, count: number): Stage {

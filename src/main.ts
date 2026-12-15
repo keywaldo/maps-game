@@ -21,7 +21,7 @@ import { TIME_LABEL, timeOfDay } from './time';
 import { ICON, habitatIcon, timeIcon } from './ui/icons';
 import { imageFor, openJournal } from './ui/journal';
 import { openObservation } from './ui/observe';
-import { toast } from './ui/toast';
+import { showPendingToast, toast } from './ui/toast';
 
 setWorkerUrl(maplibreWorkerUrl);
 registerSW({ immediate: true });
@@ -359,6 +359,7 @@ setInterval(refresh, 4000);
 
 if (state.wander) setWander(true);
 else startGps();
+showPendingToast();
 
 // Dev builds only: lets test scripts reach the map.
 if (import.meta.env.DEV) Object.assign(window, { __underfoot: { map, state, save } });

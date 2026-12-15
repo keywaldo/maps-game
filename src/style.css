@@ -375,6 +375,15 @@ body[data-tod='night'] #tint { background-color: rgba(40, 52, 100, 0.42); }
 .toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
 .toggle input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--rust); }
 .jfoot .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn.danger { background: #c8553f; color: #fff8ea; }
+.btn-link.danger { color: #a8402e; align-self: flex-start; padding: 4px 0; }
+
+/* are-you-sure dialog */
+.confirm { z-index: 40; background: rgba(40, 28, 16, 0.45); display: grid; place-items: center; padding: 20px; }
+.confirm-card { max-width: 340px; padding: 20px 22px; border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3); text-align: center; }
+.confirm-card h2 { margin: 0 0 10px; font-size: 30px; }
+.confirm-card p { margin: 0 0 10px; }
+.confirm-card .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .credits { font-size: 12px; }
 
 /* specimen plate */

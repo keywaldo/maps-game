@@ -1,9 +1,9 @@
 import { specimenUrl } from '../art';
-import { exportJournal, importJournal, stageFor, toNextStage, type SaveData } from '../save';
+import { eraseJournal, exportJournal, importJournal, stageFor, toNextStage, type SaveData } from '../save';
 import { HABITAT_LABEL, RARITY_LABEL, SPECIES, type Habitat, type Rarity, type Species } from '../species';
 import { TIME_LABEL, type TimeOfDay } from '../time';
 import { ICON, habitatIcon, timeIcon } from './icons';
-import { toast } from './toast';
+import { toast, toastAfterReload } from './toast';
 
 type Ctx = {
   save: SaveData;
@@ -88,6 +88,7 @@ export function openJournal(ctx: Ctx): void {
           <button type="button" class="btn small export">Save a backup</button>
           <label class="btn small">Restore backup<input type="file" accept="application/json,.json" class="import" hidden></label>
         </div>
+        <button type="button" class="btn-link danger erase">Delete my journal…</button>
         <p class="credits muted">Map data © OpenStreetMap contributors · tiles by OpenFreeMap</p>
       </footer>`;
 
@@ -106,6 +107,7 @@ export function openJournal(ctx: Ctx): void {
       ctx.setWander(ctx.wander);
     });
     root.querySelector('.export')!.addEventListener('click', () => saveBackup(ctx.save));
+    root.querySelector('.erase')!.addEventListener('click', () => confirmErase(ctx.save));
     root.querySelector<HTMLInputElement>('.import')!.addEventListener('change', async (ev) => {
       const file = (ev.target as HTMLInputElement).files?.[0];
       if (!file) return;
@@ -188,6 +190,52 @@ function openPlate(sp: Species, save: SaveData): void {
   root.querySelector('.back')!.addEventListener('click', () => {
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
+  });
+}
+
+/** Ask before wiping the journal; keeping it is the default. */
+function confirmErase(save: SaveData): void {
+  const root = document.createElement('div');
+  root.className = 'overlay confirm';
+  root.setAttribute('role', 'alertdialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'erase-title');
+  root.setAttribute('aria-describedby', 'erase-text');
+  root.innerHTML = `
+    <div class="confirm-card paper">
+      <h2 class="hand" id="erase-title">Delete your journal?</h2>
+      <p id="erase-text">This removes every sighting, your last position and the saved map of places you've been from this phone. It can't be undone.</p>
+      <p class="muted">Want to keep a copy? Save a backup first, and you can restore it any time.</p>
+      <div class="row">
+        <button type="button" class="btn small keep">Keep my journal</button>
+        <button type="button" class="btn small danger go">Delete everything</button>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+  requestAnimationFrame(() => root.classList.add('open'));
+
+  const keep = root.querySelector<HTMLButtonElement>('.keep')!;
+  const onKey = (ev: KeyboardEvent) => {
+    if (ev.key === 'Escape') close();
+  };
+  const close = () => {
+    document.removeEventListener('keydown', onKey);
+    root.classList.remove('open');
+    setTimeout(() => root.remove(), 250);
+  };
+  document.addEventListener('keydown', onKey);
+  keep.focus();
+  keep.addEventListener('click', close);
+  root.addEventListener('click', (ev) => {
+    if (ev.target === root) close();
+  });
+  root.querySelector<HTMLButtonElement>('.go')!.addEventListener('click', async (ev) => {
+    (ev.currentTarget as HTMLButtonElement).disabled = true;
+    eraseJournal(save);
+    // the cached map squares show where you've been, so they go too
+    if ('caches' in window) await Promise.all(['map-tiles', 'map-index'].map((name) => caches.delete(name).catch(() => false)));
+    toastAfterReload('Your journal has been deleted. Here is a fresh one.');
+    location.reload();
   });
 }
 

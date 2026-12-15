@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderSpecimen } from './art';
 import { distanceM } from './geo';
 import { journalStyle } from './mapStyle';
-import { importJournal, recordObservation, stageFor, type SaveData } from './save';
+import { eraseJournal, importJournal, recordObservation, stageFor, type SaveData } from './save';
 import { candidates, pickSpecies, SPAWN_CHANCE, spawnSitesNear } from './spawns';
 import { SPECIES, SPECIES_BY_ID, type Habitat } from './species';
 import { timeOfDay, type TimeOfDay } from './time';
@@ -146,6 +146,13 @@ describe('journal', () => {
     const r2 = recordObservation(save, sp, 'a.b.2', [0, 0]);
     expect(r2.isNew).toBe(false);
     expect(r2.after).toBe('studied');
+  });
+
+  it('can be erased completely', () => {
+    const data: SaveData = { v: 1, entries: {}, seen: {}, lastPos: [42.35, -71.07], wander: true };
+    recordObservation(data, SPECIES[0], 'spawn-1', [42.35, -71.07]);
+    eraseJournal(data);
+    expect(data).toEqual({ v: 1, entries: {}, seen: {} });
   });
 
   it('merges a backup without losing progress', () => {
