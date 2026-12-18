@@ -1,10 +1,12 @@
-import { specimenUrl } from '../art';
-import { eraseJournal, exportJournal, importJournal, stageFor, toNextStage, type SaveData } from '../save';
+import { colouringUrl, specimenUrl } from '../art';
+import { eraseJournal, exportJournal, importJournal, persist, stageFor, toNextStage, type SaveData } from '../save';
 import { HABITAT_LABEL, RARITY_LABEL, SPECIES, type Habitat, type Rarity, type Species } from '../species';
 import { TIME_LABEL, type TimeOfDay } from '../time';
 import { variantArt, variantName } from '../variants';
 import { ICON, habitatIcon, timeIcon } from './icons';
 import { closeOnBack } from './back';
+import { openColouring } from './colour';
+import { canSpeak, critterSound, sayButton, setSoundPrefs, wireSayButtons } from './sound';
 import { toast, toastAfterReload } from './toast';
 
 type Ctx = {
@@ -101,24 +103,21 @@ export function openJournal(ctx: Ctx): void {
         <button type="button" data-f="mythical" class="${filter === 'mythical' ? 'on' : ''}" aria-label="Mythical creatures">${sparkle(16)}</button>
       </nav>
       <div class="entries">
-        ${list
-          .map((s) => {
-            const count = e[s.id]?.count ?? 0;
-            const stage = stageFor(s, count);
-            const marks =
-              (e[s.id]?.variants ? `<span class="vdot" style="background:${variantArt(s.id, s.art).c1}" title="Colour variant found"></span>` : '') +
-              (e[s.id]?.fine ? `<span class="fine-mark" title="Fine sketch">${ICON_PENCIL}</span>` : '');
-            return `<button type="button" class="entry ${stage}" data-id="${s.id}">
-              <span class="no">No. ${pad(s.num)}${s.mythical ? ` <span class="myth" title="Mythical">${sparkle(10)}</span>` : ''}</span>
-              ${marks ? `<span class="marks">${marks}</span>` : ''}
-              <img alt="" src="${imageFor(s, count)}" loading="lazy">
-              <span class="name">${stage === 'unknown' ? '? ? ?' : s.name}</span>
-              <span class="clues">${s.habitats.map((h) => habitatIcon(h, 13)).join('')}</span>
-            </button>`;
-          })
-          .join('')}
+        ${list.map((s) => entryCard(s, e[s.id])).join('')}
       </div>
       <footer class="jfoot">
+        <label class="toggle">
+          <input type="checkbox" class="pref-sound" ${ctx.save.settings?.sound === false ? '' : 'checked'}>
+          <span><b>Sounds</b><br><span class="muted">Critters buzz, chirp and ribbit when you find them.</span></span>
+        </label>
+        ${
+          canSpeak()
+            ? `<label class="toggle">
+          <input type="checkbox" class="pref-voice" ${ctx.save.settings?.voice === false ? '' : 'checked'}>
+          <span><b>Read aloud</b><br><span class="muted">Say each critter's name when you find it. Speaker buttons always read.</span></span>
+        </label>`
+            : ''
+        }
         <label class="toggle">
           <input type="checkbox" class="wander" ${ctx.wander ? 'checked' : ''}>
           <span><b>Wander mode</b><br><span class="muted">Tap the map to move, instead of using GPS. For exploring from the sofa.</span></span>
@@ -139,12 +138,29 @@ export function openJournal(ctx: Ctx): void {
       }),
     );
     root.querySelectorAll<HTMLButtonElement>('.entry').forEach((b) =>
-      b.addEventListener('click', () => openPlate(SPECIES.find((s) => s.id === b.dataset.id)!, ctx.save)),
+      b.addEventListener('click', () => {
+        const sp = SPECIES.find((s) => s.id === b.dataset.id)!;
+        // back on the grid, the card shows any colouring-in done on the plate
+        openPlate(sp, ctx.save, () => {
+          const fresh = document.createElement('div');
+          fresh.innerHTML = entryCard(sp, ctx.save.entries[sp.id]);
+          const card = fresh.firstElementChild!;
+          b.className = card.className;
+          b.innerHTML = card.innerHTML;
+        });
+      }),
     );
     root.querySelector<HTMLInputElement>('.wander')!.addEventListener('change', (ev) => {
       ctx.wander = (ev.target as HTMLInputElement).checked;
       ctx.setWander(ctx.wander);
     });
+    const setPref = (key: 'sound' | 'voice', on: boolean) => {
+      ctx.save.settings = { ...ctx.save.settings, [key]: on };
+      persist(ctx.save);
+      setSoundPrefs({ [key]: on });
+    };
+    root.querySelector<HTMLInputElement>('.pref-sound')!.addEventListener('change', (ev) => setPref('sound', (ev.target as HTMLInputElement).checked));
+    root.querySelector<HTMLInputElement>('.pref-voice')?.addEventListener('change', (ev) => setPref('voice', (ev.target as HTMLInputElement).checked));
     root.querySelector('.export')!.addEventListener('click', () => saveBackup(ctx.save));
     root.querySelector('.erase')!.addEventListener('click', () => confirmErase(ctx.save));
     root.querySelector<HTMLInputElement>('.import')!.addEventListener('change', async (ev) => {
@@ -172,7 +188,25 @@ export function openJournal(ctx: Ctx): void {
   requestAnimationFrame(() => root.classList.add('open'));
 }
 
-function openPlate(sp: Species, save: SaveData): void {
+/** One card in the journal's grid. Species you've coloured in show your colours. */
+function entryCard(s: Species, entry: SaveData['entries'][string] | undefined): string {
+  const count = entry?.count ?? 0;
+  const stage = stageFor(s, count);
+  const marks =
+    (entry?.variants ? `<span class="vdot" style="background:${variantArt(s.id, s.art).c1}" title="Colour variant found"></span>` : '') +
+    (entry?.fine ? `<span class="fine-mark" title="Fine sketch">${ICON_PENCIL}</span>` : '') +
+    (entry?.colours ? `<span class="crayon-mark" title="Coloured in">${ICON.crayon}</span>` : '');
+  const src = entry?.colours && !s.image ? colouringUrl(s.id, s.art, entry.colours, s.num) : imageFor(s, count);
+  return `<button type="button" class="entry ${stage}" data-id="${s.id}">
+    <span class="no">No. ${pad(s.num)}${s.mythical ? ` <span class="myth" title="Mythical">${sparkle(10)}</span>` : ''}</span>
+    ${marks ? `<span class="marks">${marks}</span>` : ''}
+    <img alt="" src="${src}" loading="lazy">
+    <span class="name">${stage === 'unknown' ? '? ? ?' : s.name}</span>
+    <span class="clues">${s.habitats.map((h) => habitatIcon(h, 13)).join('')}</span>
+  </button>`;
+}
+
+function openPlate(sp: Species, save: SaveData, onClose: () => void = () => {}): void {
   const entry = save.entries[sp.id];
   const count = entry?.count ?? 0;
   const stage = stageFor(sp, count);
@@ -198,6 +232,11 @@ function openPlate(sp: Species, save: SaveData): void {
   const firstSeen = entry
     ? new Date(entry.first).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
     : '';
+  const readOut = known
+    ? `${sp.name}. ${sp.note}${stage === 'studied' ? ` ${sp.study}` : ''}`
+    : notes;
+  const canColour = known && !sp.image;
+  let showMine = !!entry?.colours;
 
   const root = document.createElement('div');
   root.className = 'overlay plate paper';
@@ -215,8 +254,9 @@ function openPlate(sp: Species, save: SaveData): void {
       ${stage === 'studied' ? '<span class="seal hand">Studied</span>' : ''}
       ${entry?.fine ? '<span class="stamp hand">Fine sketch</span>' : ''}
     </div>
+    ${canColour ? '<div class="plate-tools"></div>' : ''}
     ${known ? variantSlot(sp, entry?.variants ?? 0) : ''}
-    <h2 class="hand">${known ? sp.name : 'Unknown specimen'}</h2>
+    <h2 class="hand name-row">${known ? sp.name : 'Unknown specimen'} ${sayButton(readOut, known ? `Read about the ${sp.name}` : 'Read aloud')}</h2>
     <p class="latin">${known ? sp.latin : '&nbsp;'}</p>
     <p class="rarity">${RARITY_LABEL[sp.rarity]}${sp.mythical ? ` · <span class="mythical">${sparkle(12)} Mythical</span>` : ''}</p>
     <div class="chips">${where}</div>
@@ -234,9 +274,39 @@ function openPlate(sp: Species, save: SaveData): void {
     release();
     root.classList.remove('open');
     setTimeout(() => root.remove(), 250);
+    onClose();
   };
   const release = closeOnBack(close);
   root.querySelector('.back')!.addEventListener('click', close);
+  wireSayButtons(root);
+
+  // tap the picture to hear it
+  const img = root.querySelector<HTMLImageElement>('.plate-art img')!;
+  if (known) img.addEventListener('click', () => critterSound(sp.art, sp.mythical));
+
+  // your own colouring-in, and a way back to the journal's colours
+  const tools = root.querySelector<HTMLElement>('.plate-tools');
+  const showArt = () => {
+    const mine = entry?.colours;
+    if (!mine) showMine = false;
+    img.src = showMine && mine ? colouringUrl(sp.id, sp.art, mine, sp.num) : imageFor(sp, count, 'large');
+    root.querySelector('.plate-art')!.classList.toggle('mine', showMine);
+    if (!tools) return;
+    tools.innerHTML =
+      `<button type="button" class="btn small colour-btn">${ICON.crayon} ${mine ? 'Colour it again' : 'Colour it in'}</button>` +
+      (mine ? `<button type="button" class="btn-link swap">${showMine ? "Show the journal's colours" : 'Show my colours'}</button>` : '');
+    tools.querySelector('.colour-btn')!.addEventListener('click', () =>
+      openColouring(sp, save, () => {
+        showMine = !!entry?.colours;
+        showArt();
+      }),
+    );
+    tools.querySelector('.swap')?.addEventListener('click', () => {
+      showMine = !showMine;
+      showArt();
+    });
+  };
+  showArt();
 }
 
 /** Each plate has a corner for the species' colour variant, empty until you meet one. */

@@ -6,6 +6,7 @@ import { variantArt, variantName } from '../variants';
 import { closeOnBack } from './back';
 import { lookImage, peekImage, tintClass } from './journal';
 import { createMotion, gaitFor, SPEED, type Pose } from './motion';
+import { critterSound, jingle, sayButton, speak, wireSayButtons } from './sound';
 
 const STIR: Record<Habitat, string[]> = {
   town: ['Something moves along the garden wall…', 'A rustle by the flower boxes…', 'Something small crosses the path…'],
@@ -74,7 +75,7 @@ export function openObservation(opts: {
       <p class="status" aria-live="polite">Touch and hold to raise your glass, then keep it over the critter.</p>
       <div class="reveal" hidden>
         <div class="num">No. ${String(sp.num).padStart(2, '0')}</div>
-        <h2 class="hand">${sp.name}</h2>
+        <h2 class="hand name-row">${sp.name} ${sayButton(`${sp.name}. ${sp.note}`, `Read about the ${sp.name}`)}</h2>
         <p class="latin">${sp.latin}</p>
         <p class="news"></p>
       </div>
@@ -84,6 +85,9 @@ export function openObservation(opts: {
     </div>`;
   document.body.appendChild(root);
   requestAnimationFrame(() => root.classList.add('open'));
+  wireSayButtons(root);
+  // it makes its own little noise as you find it
+  critterSound(sp.art, sp.mythical || variant);
 
   const card = root.querySelector<HTMLElement>('.card')!;
   const field = root.querySelector<HTMLElement>('.field')!;
@@ -207,6 +211,7 @@ export function openObservation(opts: {
     keyHeld = false;
     const fine = raised > 0 && held / raised >= FINE_SHARE;
     navigator.vibrate?.(fine ? [20, 60, 20] : 25);
+    jingle(fine || variant);
     const result = opts.record({ variant, fine });
 
     // the field fades away and your sketch inks itself in
@@ -225,6 +230,12 @@ export function openObservation(opts: {
 
     const stirEl = root.querySelector('.stir')!;
     stirEl.textContent = variant ? `A ${variantName(sp.id, sp.art).toLowerCase()} variant!` : result.isNew ? 'A new species!' : 'Observed!';
+    const said = variant
+      ? `A ${variantName(sp.id, sp.art).toLowerCase()} ${sp.name}!`
+      : result.isNew
+        ? `A new one! ${sp.name}!`
+        : `${sp.name}!`;
+    setTimeout(() => speak(`${said}${fine ? ' A fine sketch!' : ''}`, true), 650);
     say('');
     setTimeout(() => {
       sketch.classList.remove('drawing');

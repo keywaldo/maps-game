@@ -20,6 +20,9 @@ import { TIME_LABEL, timeOfDay } from './time';
 import { ICON, habitatIcon, timeIcon } from './ui/icons';
 import { lookImage, openJournal, tintClass } from './ui/journal';
 import { openObservation } from './ui/observe';
+import { setSoundPrefs } from './ui/sound';
+import { openWalk } from './ui/walk';
+import { noteFind, noteMove } from './walks';
 import { showPendingToast, toast } from './ui/toast';
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -71,18 +74,26 @@ document.body.innerHTML = `
   <button id="locate" class="round-btn" type="button" aria-label="Centre on me" hidden>${ICON.locate}</button>
   <button id="journal-btn" type="button" aria-label="Open field journal">
     ${ICON.book}<span class="count"></span>
+  </button>
+  <button id="walk-btn" type="button" aria-label="Our walk: hunt and finds">
+    ${ICON.boots}<span class="dots" aria-hidden="true"></span>
   </button>`;
 
 const whereEl = document.getElementById('where')!;
 const bannerEl = document.getElementById('banner')!;
 const locateBtn = document.getElementById('locate') as HTMLButtonElement;
 const journalBtn = document.getElementById('journal-btn') as HTMLButtonElement;
+const walkBtn = document.getElementById('walk-btn') as HTMLButtonElement;
 
 function updateCount() {
   const n = SPECIES.filter((s) => save.entries[s.id]).length;
   journalBtn.querySelector('.count')!.textContent = `${n}/${SPECIES.length}`;
+  // the hunt's progress, as three little dots on the walk button
+  const found = save.hunt?.found ?? [false, false, false];
+  walkBtn.querySelector('.dots')!.innerHTML = found.map((f) => `<i class="${f ? 'on' : ''}"></i>`).join('');
 }
 updateCount();
+setSoundPrefs({ sound: save.settings?.sound !== false, voice: save.settings?.voice !== false });
 
 // ---------------------------------------------------------------------------
 // Map
@@ -169,6 +180,7 @@ function setPosition(p: LatLng, accuracy: number) {
   } else if (state.follow) {
     map.easeTo({ center: [p.lng, p.lat], duration: 600 });
   }
+  if (!state.wander) noteMove(save, p, accuracy, Date.now());
   if (Date.now() - lastSaved > 15000) {
     lastSaved = Date.now();
     save.lastPos = [Math.round(p.lat * 1e4) / 1e4, Math.round(p.lng * 1e4) / 1e4];
@@ -329,7 +341,12 @@ function tapCritter(live: Live) {
     count,
     seed: hash32(live.site.id),
     variant: live.site.variant,
-    record: (how) => recordObservation(save, live.species, live.site.id, [live.site.lat, live.site.lng], how),
+    record: (how) => {
+      const result = recordObservation(save, live.species, live.site.id, [live.site.lat, live.site.lng], how);
+      noteFind(save, { id: live.species.id, at: Date.now(), isNew: result.isNew || undefined, variant: how.variant || undefined, fine: how.fine || undefined }, Date.now());
+      persist(save);
+      return result;
+    },
     onClose: (observed) => {
       state.busy = false;
       if (observed) {
@@ -340,6 +357,20 @@ function tapCritter(live: Live) {
     },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Our walk
+
+walkBtn.addEventListener('click', () => {
+  openWalk({
+    save,
+    here: () => {
+      const pos = state.pos ?? start;
+      return { habitat: state.here, tod: timeOfDay(Date.now(), pos), lat: pos.lat };
+    },
+    onClose: updateCount,
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Journal

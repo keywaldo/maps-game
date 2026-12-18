@@ -186,6 +186,85 @@ export function renderSpecimen(spec: ArtSpec, opts: RenderOptions): string {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Colouring in
+
+/**
+ * The drawing as a colouring page: ink lines over white shapes, each shape
+ * filled with the colour chosen for its part number (mirrored halves share
+ * one number, so both wings colour together). With `interactive`, shapes
+ * carry data-i so taps can find them, and stripes you haven't coloured yet
+ * are invisible but still tappable.
+ */
+export function renderColouring(
+  spec: ArtSpec,
+  colours: Record<string, string>,
+  opts: { uid?: string; seed?: number; ink?: number; interactive?: boolean } = {},
+): string {
+  const uid = opts.uid ?? 'c';
+  const ink = opts.ink ?? 1.3;
+  const drawing = draw(spec);
+  const out: string[] = [];
+  drawing.parts.forEach((p, i) => {
+    const base = attrs(p.a);
+    const tag = (extra: string) => `<${p.tag} ${base} ${extra}/>`;
+    const data = opts.interactive ? ` data-i="${i}"` : '';
+    const both = (inner: (tf: string | undefined) => string) => {
+      out.push(inner(p.t));
+      if (p.mirror) out.push(inner(p.t ? `${MIRROR} ${p.t}` : MIRROR));
+    };
+    const wrap = (tf: string | undefined, inner: string) => (tf ? `<g transform="${tf}">${inner}</g>` : inner);
+    const c = colours[i];
+    if (p.fill) {
+      // see-through parts (wing membranes) stay see-through
+      const fo = (p.fillOpacity ?? 1) < 0.6 ? ` fill-opacity="${Math.max(p.fillOpacity ?? 0, c ? 0.55 : 0.3)}"` : '';
+      both((tf) => wrap(tf, tag(`fill="${c ?? PAPER}"${fo}${c ? ` stroke="${shade(c, 0.75)}" stroke-width="${r2(ink)}"` : ''}${data}`)));
+    }
+    if (p.paint && (c || opts.interactive)) {
+      const w = Math.max(p.paint.width, 4);
+      both((tf) =>
+        wrap(tf, tag(`fill="none" stroke="${c ?? 'transparent'}" stroke-width="${r2(w)}" stroke-linecap="round"${c ? ' stroke-opacity="0.9"' : ''}${data}${opts.interactive ? ' pointer-events="stroke"' : ''}`)),
+      );
+    }
+    const inkMode = p.ink ?? 'line';
+    const sw = r2(ink * (p.w ?? 1));
+    if (inkMode === 'line') {
+      both((tf) => wrap(tf, tag(`fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"`)));
+    } else if (inkMode === 'solid') {
+      both((tf) => wrap(tf, tag(`fill="${INK}" stroke="${INK}" stroke-width="${r2(sw * 0.4)}" pointer-events="none"`)));
+    }
+  });
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">` +
+    `<defs><filter id="${uid}-wob" filterUnits="userSpaceOnUse" x="-5" y="-5" width="110" height="110">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="${opts.seed ?? 3}" result="n"/>` +
+    `<feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G"/>` +
+    `</filter></defs>` +
+    `<g filter="url(#${uid}-wob)">${out.join('')}</g></svg>`
+  );
+}
+
+/** Part numbers that can be coloured in. */
+export function colourableParts(spec: ArtSpec): number[] {
+  return draw(spec)
+    .parts.map((p, i) => (p.fill || p.paint ? i : -1))
+    .filter((i) => i >= 0);
+}
+
+const colourCache = new Map<string, string>();
+
+/** Your colouring as an <img> data URL. */
+export function colouringUrl(key: string, spec: ArtSpec, colours: Record<string, string>, seed = 3): string {
+  const k = `${key}|${JSON.stringify(colours)}`;
+  let url = colourCache.get(k);
+  if (!url) {
+    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderColouring(spec, colours, { seed, ink: 1.15 }));
+    if (colourCache.size > 40) colourCache.clear();
+    colourCache.set(k, url);
+  }
+  return url;
+}
+
 const urlCache = new Map<string, string>();
 
 /** A data: URL for an <img>, cached per species/mode/size. */

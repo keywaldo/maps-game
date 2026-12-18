@@ -11,7 +11,30 @@ export type Entry = {
   variants?: number;
   /** Sketches made while keeping it steadily in the glass. */
   fine?: number;
+  /** Your own colouring-in: part number → crayon colour. */
+  colours?: Record<string, string>;
 };
+
+/** Something found on a walk. */
+export type Find = { id: string; at: number; isNew?: boolean; variant?: boolean; fine?: boolean };
+
+export type Walk = {
+  start: number;
+  /** Last time anything happened: moving or finding. */
+  last: number;
+  metres: number;
+  finds: Find[];
+  stickers: number;
+  /** Where distance was last counted from (kept only on this phone). */
+  from?: [number, number];
+};
+
+/** A "Can you spot…?" hunt: three things to find in the real world. */
+export type Hunt = { prompts: string[]; found: boolean[]; started: number; done?: boolean };
+
+export type Sticker = { prompt: string; at: number };
+
+export type Settings = { sound?: boolean; voice?: boolean };
 
 export type SaveData = {
   v: 1;
@@ -20,6 +43,12 @@ export type SaveData = {
   seen: Record<string, number>;
   lastPos?: [number, number];
   wander?: boolean;
+  settings?: Settings;
+  /** The walk going on now, and earlier ones (newest first). */
+  walk?: Walk;
+  walks?: Walk[];
+  hunt?: Hunt;
+  stickers?: Sticker[];
 };
 
 const KEY = 'underfoot:v1';
@@ -62,6 +91,10 @@ export function eraseJournal(data: SaveData): void {
   data.seen = {};
   delete data.lastPos;
   delete data.wander;
+  delete data.walk;
+  delete data.walks;
+  delete data.hunt;
+  delete data.stickers;
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -131,8 +164,29 @@ export function recordObservation(
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const num = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
 
+/** A colouring-in from a backup file: part numbers to "#rrggbb" colours, nothing else. */
+function cleanColours(v: unknown): Record<string, string> | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const out = Object.fromEntries(
+    Object.entries(v as Record<string, unknown>).filter(([k, c]) => /^\d{1,3}$/.test(k) && typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
+  ) as Record<string, string>;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** A find from a backup file, keeping only what the game uses. */
+function cleanFind(f: Partial<Find> | null | undefined): Find | null {
+  if (!f || typeof f.id !== 'string' || !SPECIES_BY_ID.has(f.id)) return null;
+  const out: Find = { id: f.id, at: num(f.at) };
+  if (f.isNew === true) out.isNew = true;
+  if (f.variant === true) out.variant = true;
+  if (f.fine === true) out.fine = true;
+  return out;
+}
+
 export function exportJournal(data: SaveData): string {
-  return JSON.stringify({ v: 1, entries: data.entries }, null, 1);
+  // walks are kept without the "from" point, which is a place you stood
+  const walks = [data.walk, ...(data.walks ?? [])].filter((w): w is Walk => !!w).map(({ from: _from, ...w }) => w);
+  return JSON.stringify({ v: 1, entries: data.entries, stickers: data.stickers ?? [], walks }, null, 1);
 }
 
 export function importJournal(data: SaveData, text: string): number {
@@ -155,10 +209,34 @@ export function importJournal(data: SaveData, text: string): number {
       const fine = Math.max(mine?.fine ?? 0, num(e.fine));
       if (variants) merged.variants = variants;
       if (fine) merged.fine = fine;
+      const colours = mine?.colours ?? cleanColours(e.colours);
+      if (colours) merged.colours = { ...colours };
       data.entries[id] = merged;
+      n++;
+    } else if (!mine.colours && cleanColours(e.colours)) {
+      mine.colours = cleanColours(e.colours);
       n++;
     }
   }
+  // stickers and past walks: add any we don't have yet
+  const stickers = Array.isArray(incoming.stickers) ? incoming.stickers : [];
+  const have = new Set((data.stickers ?? []).map((s) => `${s.at}|${s.prompt}`));
+  for (const st of stickers) {
+    if (typeof st?.at === 'number' && typeof st.prompt === 'string' && !have.has(`${st.at}|${st.prompt}`)) {
+      (data.stickers ??= []).push({ prompt: st.prompt, at: st.at });
+      n++;
+    }
+  }
+  data.stickers?.sort((a, b) => b.at - a.at);
+  const walks = Array.isArray(incoming.walks) ? incoming.walks : [];
+  const starts = new Set([data.walk?.start, ...(data.walks ?? []).map((w) => w.start)]);
+  for (const w of walks) {
+    if (typeof w?.start === 'number' && Array.isArray(w.finds) && !starts.has(w.start)) {
+      (data.walks ??= []).push({ start: w.start, last: num(w.last) || w.start, metres: num(w.metres), finds: w.finds.map(cleanFind).filter((f): f is Find => !!f), stickers: num(w.stickers) });
+      n++;
+    }
+  }
+  data.walks?.sort((a, b) => b.start - a.start);
   persist(data);
   return n;
 }

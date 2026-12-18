@@ -38,6 +38,23 @@ There's no battling, trading or shop: you walk, look and collect.
   the clock, so friends walking together see the same critters in the same places.
   No server or accounts are needed. Each critter stays for about 20 minutes.
 
+### For little explorers
+
+- **Sounds and reading aloud.** Each kind of critter has its own little sound
+  (a buzz, a ribbit, a hoot), and the app says its name when you sketch it.
+  Speaker buttons read out journal pages, hunts and walks for kids who can't
+  read yet. Tap a critter's picture on its page to hear it again. Both can be
+  turned off at the bottom of the journal.
+- **Colour it in.** Any critter you've found can be coloured in from its
+  journal page: pick a crayon, tap a part. Your colouring shows in the journal
+  (with a crayon mark), and the page can switch back to the journal's colours.
+- **Our walk** (the boots button). Shows how long you've been out, how far
+  you've gone and what you found. It also sets a **"Can you spot…?"** hunt of
+  three real-world things to look for (a duck, something red, your shadow),
+  picked to suit where you are, the time of day and the season. Find all three
+  for a sticker. **Finish our walk** puts the walk in a memory book; a walk also
+  finishes by itself after an hour with nothing going on.
+
 Your journal is saved on your phone. Use **Save a backup** at the bottom of the
 journal now and then. **Wander mode** (also in the journal) lets you tap the map
 to move instead of walking, which is handy for trying it out from the sofa.
@@ -98,6 +115,9 @@ It's a static site: the build output is just files in `dist/`.
 - **Sketching:** how each kind of critter moves is in `src/ui/motion.ts`. In
   `src/ui/observe.ts`, `TRACK_MS` sets how long each rarity takes to sketch and
   `FINE_SHARE` how steady you need to be for a fine sketch.
+- **Hunts:** the things to spot are in `src/hunts.ts`, each with an emoji and
+  optional habitats, times of day and seasons. **Crayons** are in
+  `src/crayons.ts`, and critter sounds in `src/ui/sound.ts`.
 - **Tuning:** `SPAWN_CHANCE` and `SPAWN_PERIOD_MS` in `src/spawns.ts` set how
   busy the map is. `REACH_M` in `src/main.ts` sets how close you need to be.
 - **App icons:** `npm run icons` regenerates them from the ladybird drawing.

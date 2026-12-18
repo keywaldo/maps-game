@@ -27,5 +27,9 @@ export const ICON = {
   locate: svg('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>', 24),
   book: svg('<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/><path d="M6.5 8h2.5M6.5 11h2.5M15 8h2.5M15 11h2.5"/>', 30),
   star: svg('<path d="M12 3.5l2.5 5.3 5.7.7-4.2 3.9 1.1 5.7L12 16.3l-5.1 2.8L8 13.4 3.8 9.5l5.7-.7z"/>', 14),
+  speaker: svg('<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>', 22),
+  boots: svg('<path d="M6 3.5c1.6 0 2.6 1.8 2.6 4.4S7.6 13 6 13 3.4 10.5 3.4 7.9 4.4 3.5 6 3.5z"/><path d="M4.2 15.2h3.6l-.4 2.6c-.2 1.2-2.6 1.2-2.8 0z"/><path d="M17.5 8c1.6 0 2.6 1.8 2.6 4.4S19.1 17.5 17.5 17.5s-2.6-2.5-2.6-5.1S15.9 8 17.5 8z"/><path d="M15.7 19.7h3.6l-.4 1.5c-.2 1-2.6 1-2.8 0z"/>', 30),
+  crayon: svg('<path d="M4 20l2.2-6.2L15.8 4.2a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8l-9.6 9.6z"/><path d="M6.2 13.8l4 4M14.2 5.8l4 4"/>', 22),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7"/>', 26),
   starFilled: `<svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3.5l2.5 5.3 5.7.7-4.2 3.9 1.1 5.7L12 16.3l-5.1 2.8L8 13.4 3.8 9.5l5.7-.7z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`,
 };
