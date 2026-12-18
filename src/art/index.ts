@@ -1,12 +1,12 @@
 /**
  * Hand-drawn specimen art.
  *
- * Every critter is described by a small "art spec" (body plan + colours +
+ * Every critter is described by a small "art spec" (body plan + colors +
  * a few flags). A renderer for each body plan turns that into a list of
  * shapes, and the composer below inks and paints them:
  *
  *   - "sketch":     ink lines only, like a first field sketch
- *   - "painted":    ink plus a slightly mis-registered watercolour wash
+ *   - "painted":    ink plus a slightly mis-registered watercolor wash
  *   - "silhouette": a solid ink shadow, for specimens not yet discovered
  *
  * A wobble filter (turbulence + displacement) roughens every line so nothing
@@ -53,7 +53,7 @@ function body(spec: ArtSpec): Drawing {
   }
 }
 
-/** The body plus any mythical extras, with every glow given its colour. */
+/** The body plus any mythical extras, with every glow given its color. */
 function draw(spec: ArtSpec): Drawing {
   const d = body(spec);
   const extra = accessories(spec, d.anchors);
@@ -187,18 +187,18 @@ export function renderSpecimen(spec: ArtSpec, opts: RenderOptions): string {
 }
 
 // ---------------------------------------------------------------------------
-// Colouring in
+// Coloring in
 
 /**
- * The drawing as a colouring page: ink lines over white shapes, each shape
- * filled with the colour chosen for its part number (mirrored halves share
- * one number, so both wings colour together). With `interactive`, shapes
- * carry data-i so taps can find them, and stripes you haven't coloured yet
+ * The drawing as a coloring page: ink lines over white shapes, each shape
+ * filled with the color chosen for its part number (mirrored halves share
+ * one number, so both wings color together). With `interactive`, shapes
+ * carry data-i so taps can find them, and stripes you haven't colored yet
  * are invisible but still tappable.
  */
-export function renderColouring(
+export function renderColoring(
   spec: ArtSpec,
-  colours: Record<string, string>,
+  colors: Record<string, string>,
   opts: { uid?: string; seed?: number; ink?: number; interactive?: boolean } = {},
 ): string {
   const uid = opts.uid ?? 'c';
@@ -214,7 +214,7 @@ export function renderColouring(
       if (p.mirror) out.push(inner(p.t ? `${MIRROR} ${p.t}` : MIRROR));
     };
     const wrap = (tf: string | undefined, inner: string) => (tf ? `<g transform="${tf}">${inner}</g>` : inner);
-    const c = colours[i];
+    const c = colors[i];
     if (p.fill) {
       // see-through parts (wing membranes) stay see-through
       const fo = (p.fillOpacity ?? 1) < 0.6 ? ` fill-opacity="${Math.max(p.fillOpacity ?? 0, c ? 0.55 : 0.3)}"` : '';
@@ -244,23 +244,23 @@ export function renderColouring(
   );
 }
 
-/** Part numbers that can be coloured in. */
-export function colourableParts(spec: ArtSpec): number[] {
+/** Part numbers that can be colored in. */
+export function colorableParts(spec: ArtSpec): number[] {
   return draw(spec)
     .parts.map((p, i) => (p.fill || p.paint ? i : -1))
     .filter((i) => i >= 0);
 }
 
-const colourCache = new Map<string, string>();
+const colorCache = new Map<string, string>();
 
-/** Your colouring as an <img> data URL. */
-export function colouringUrl(key: string, spec: ArtSpec, colours: Record<string, string>, seed = 3): string {
-  const k = `${key}|${JSON.stringify(colours)}`;
-  let url = colourCache.get(k);
+/** Your coloring as an <img> data URL. */
+export function coloringUrl(key: string, spec: ArtSpec, colors: Record<string, string>, seed = 3): string {
+  const k = `${key}|${JSON.stringify(colors)}`;
+  let url = colorCache.get(k);
   if (!url) {
-    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderColouring(spec, colours, { seed, ink: 1.15 }));
-    if (colourCache.size > 40) colourCache.clear();
-    colourCache.set(k, url);
+    url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(renderColoring(spec, colors, { seed, ink: 1.15 }));
+    if (colorCache.size > 40) colorCache.clear();
+    colorCache.set(k, url);
   }
   return url;
 }

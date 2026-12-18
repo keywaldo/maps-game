@@ -9,7 +9,7 @@
 import type { Habitat } from './species';
 import type { TimeOfDay } from './time';
 
-export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 
 export type Prompt = {
   id: string;
@@ -23,7 +23,7 @@ export type Prompt = {
 
 const DAY: TimeOfDay[] = ['dawn', 'day', 'dusk'];
 const DARK: TimeOfDay[] = ['dusk', 'night', 'dawn'];
-const WARM: Season[] = ['spring', 'summer', 'autumn'];
+const WARM: Season[] = ['spring', 'summer', 'fall'];
 
 export const PROMPTS: Prompt[] = [
   // anywhere, any time
@@ -52,7 +52,7 @@ export const PROMPTS: Prompt[] = [
   { id: 'fuzzy', emoji: '🧸', text: 'something that looks fuzzy' },
   { id: 'bench', emoji: '🪑', text: 'a bench' },
   { id: 'sign', emoji: '🪧', text: 'a sign with letters on it' },
-  { id: 'stripes', emoji: '🦓', text: 'something stripy' },
+  { id: 'stripes', emoji: '🦓', text: 'something striped' },
   { id: 'three', emoji: '3️⃣', text: 'three of the same thing' },
   { id: 'spots', emoji: '🐞', text: 'something spotty' },
   { id: 'web', emoji: '🕸️', text: 'a spider web' },
@@ -81,7 +81,7 @@ export const PROMPTS: Prompt[] = [
   { id: 'clover', emoji: '☘️', text: 'a clover leaf', where: ['meadow'], seasons: WARM },
   { id: 'path', emoji: '🛤️', text: 'a path that curves', where: ['meadow', 'woodland'] },
   { id: 'moss', emoji: '🌿', text: 'some soft green moss', where: ['woodland'] },
-  { id: 'mushroom', emoji: '🍄', text: 'a real mushroom (just look!)', where: ['woodland', 'meadow'], seasons: ['summer', 'autumn'] },
+  { id: 'mushroom', emoji: '🍄', text: 'a real mushroom (just look!)', where: ['woodland', 'meadow'], seasons: ['summer', 'fall'] },
   { id: 'pinecone', emoji: '🌲', text: 'a pinecone', where: ['woodland'] },
   { id: 'log', emoji: '🪵', text: 'a fallen log', where: ['woodland'] },
   { id: 'duck', emoji: '🦆', text: 'a duck', where: ['waterside'] },
@@ -94,19 +94,19 @@ export const PROMPTS: Prompt[] = [
   { id: 'frost', emoji: '❄️', text: 'frost or ice', seasons: ['winter'], when: ['dawn', 'day'] },
   { id: 'dragon-breath', emoji: '🐉', text: 'your breath, like a dragon', seasons: ['winter'] },
   { id: 'twinkly', emoji: '✨', text: 'twinkly lights', seasons: ['winter'], where: ['town'] },
-  { id: 'blossom', emoji: '🌸', text: 'blossom on a tree', seasons: ['spring'] },
-  { id: 'crunchy', emoji: '🍂', text: 'a crunchy leaf to step on', seasons: ['autumn'] },
-  { id: 'acorn', emoji: '🌰', text: 'an acorn or a conker', seasons: ['autumn'] },
+  { id: 'blossom', emoji: '🌸', text: 'blossoms on a tree', seasons: ['spring'] },
+  { id: 'crunchy', emoji: '🍂', text: 'a crunchy leaf to step on', seasons: ['fall'] },
+  { id: 'acorn', emoji: '🌰', text: 'an acorn', seasons: ['fall'] },
 ];
 
 export const PROMPTS_BY_ID = new Map(PROMPTS.map((p) => [p.id, p]));
 
 export function seasonAt(date: Date, lat: number): Season {
   const m = date.getMonth(); // 0 = January
-  const north: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'];
+  const north: Season[] = ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'fall', 'fall', 'fall', 'winter'];
   const s = north[m];
   if (lat >= 0) return s;
-  return ({ winter: 'summer', spring: 'autumn', summer: 'winter', autumn: 'spring' } as const)[s];
+  return ({ winter: 'summer', spring: 'fall', summer: 'winter', fall: 'spring' } as const)[s];
 }
 
 export function fits(p: Prompt, at: { habitat: Habitat | null; tod: TimeOfDay; season: Season }): boolean {

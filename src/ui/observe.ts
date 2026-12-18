@@ -36,7 +36,7 @@ export function openObservation(opts: {
   habitat: Habitat;
   /** Sightings of this species before this one. */
   count: number;
-  /** Stable per-spawn number, to vary the flavour text and the critter's moves. */
+  /** Stable per-spawn number, to vary the flavor text and the critter's moves. */
   seed: number;
   variant: boolean;
   record: (how: HowSeen) => ObserveResult;
@@ -260,7 +260,7 @@ function news(sp: Species, r: ObserveResult, how: { variant: boolean; fine: bool
     const name = variantName(sp.id, sp.art).toLowerCase();
     lines.push(
       r.newVariant
-        ? `<b>A rare colour variant.</b> Its ${name} plate has been added to your journal.`
+        ? `<b>A rare color variant.</b> Its ${name} plate has been added to your journal.`
         : `Another ${name} variant: that's ${r.entry.variants} now.`,
     );
   }
@@ -270,7 +270,7 @@ function news(sp: Species, r: ObserveResult, how: { variant: boolean; fine: bool
     lines.push(r.firstFine ? '<b>A fine sketch!</b> You kept it steady in your glass. Marked in your journal.' : '<b>A fine sketch!</b> You kept it steady in your glass.');
   }
   if (r.after !== r.before && !r.isNew) {
-    if (r.after === 'painted') lines.push('You know it well enough now to paint it: your journal plate is in colour.');
+    if (r.after === 'painted') lines.push('You know it well enough now to paint it: your journal plate is in color.');
     if (r.after === 'studied') lines.push('<b>Study complete!</b> New field notes added to your journal.');
   } else if (r.isNew && r.after === 'painted') {
     lines.push('A rare find: painted from the very first sighting.');

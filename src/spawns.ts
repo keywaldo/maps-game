@@ -29,7 +29,7 @@ export type SpawnSite = {
   expiresAt: number;
   /** Two dice rolls for choosing the rarity tier and the species. */
   rolls: [number, number];
-  /** An unusual colour variant (about 1 in 40). */
+  /** An unusual color variant (about 1 in 40). */
   variant: boolean;
 };
 

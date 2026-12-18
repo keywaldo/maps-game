@@ -1,6 +1,6 @@
 // Dev-only page (/gallery.html): every specimen in every drawing mode.
 // Options: ?only=id,id  &from=35  &to=80  &mythical=yes|no  &modes=painted  &size=240
-//          &variants=yes (adds each species' colour variant, painted, at the end of the row)
+//          &variants=yes (adds each species' color variant, painted, at the end of the row)
 import { specimenUrl } from './art';
 import { SPECIES } from './species';
 import { variantArt, variantName } from './variants';

@@ -1,7 +1,7 @@
 /** Art specs: the recipe each species gives for its drawing. */
 
 /**
- * Mythical extras: any creature can have these. Colours default to
+ * Mythical extras: any creature can have these. Colors default to
  * sensible choices (ivory horns, gold crowns and halos).
  */
 export type Extras = {
@@ -12,7 +12,7 @@ export type Extras = {
   /** Something growing out of its back (or head). */
   sprout?: 'leaf' | 'flower' | 'mushroom';
   sproutColor?: string;
-  /** Colour of crystal shards growing from its back. */
+  /** Color of crystal shards growing from its back. */
   crystals?: string;
   /** Wings added to a creature that doesn't normally have them. */
   wings?: 'fairy' | 'feather' | 'bat';
@@ -61,13 +61,13 @@ export type BlobArt = Base & {
   feet?: boolean;
   arms?: boolean;
   ears?: 'cat' | 'round' | 'long' | 'leaf';
-  /** Colour of a belly patch. */
+  /** Color of a belly patch. */
   belly?: string;
-  /** Colour of spots on the body. */
+  /** Color of spots on the body. */
   spots?: string;
-  /** Colour of blushing cheeks. */
+  /** Color of blushing cheeks. */
   cheeks?: string;
-  /** Colour of bumblebee-style bands. */
+  /** Color of bumblebee-style bands. */
   stripes?: string;
   tail?: boolean;
 };
@@ -99,7 +99,7 @@ export type FlowerArt = Base & {
 export type BirdArt = Base & {
   plan: 'bird';
   tail?: 'cocked' | 'long' | 'fan';
-  /** Colour of the breast (or an owl's face). */
+  /** Color of the breast (or an owl's face). */
   breast?: string;
   crest?: boolean;
   owl?: boolean;

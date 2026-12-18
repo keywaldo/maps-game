@@ -6,7 +6,7 @@ const EARTH_CIRCUMFERENCE_M = 40075016.686;
 const toRad = (d: number) => (d * Math.PI) / 180;
 const toDeg = (r: number) => (r * 180) / Math.PI;
 
-/** Great-circle distance in metres. */
+/** Great-circle distance in meters. */
 export function distanceM(a: LatLng, b: LatLng): number {
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
@@ -35,7 +35,7 @@ export function fromTile(x: number, y: number, z: number): LatLng {
   };
 }
 
-/** Ground width of one Web-Mercator tile at latitude/zoom, in metres. */
+/** Ground width of one Web-Mercator tile at latitude/zoom, in meters. */
 export function tileSizeM(lat: number, z: number): number {
   return (EARTH_CIRCUMFERENCE_M * Math.cos(toRad(lat))) / 2 ** z;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colourableParts, renderColouring } from './art';
+import { colorableParts, renderColoring } from './art';
 import { fits, pickPrompts, PROMPTS, seasonAt, type Season } from './hunts';
 import { mulberry32 } from './rng';
 import { eraseJournal, exportJournal, importJournal, type SaveData } from './save';
@@ -10,7 +10,7 @@ import { currentWalk, distance, duration, finishWalk, noteFind, noteMove, WALK_G
 
 const HABITATS: (Habitat | null)[] = ['town', 'meadow', 'woodland', 'waterside', null];
 const TIMES: TimeOfDay[] = ['dawn', 'day', 'dusk', 'night'];
-const SEASONS: Season[] = ['spring', 'summer', 'autumn', 'winter'];
+const SEASONS: Season[] = ['spring', 'summer', 'fall', 'winter'];
 const fresh = (): SaveData => ({ v: 1, entries: {}, seen: {} });
 const T0 = Date.UTC(2026, 5, 6, 9, 0, 0);
 const MIN = 60_000;
@@ -22,13 +22,13 @@ describe('walks', () => {
     const save = fresh();
     noteMove(save, at(0), 8, T0);
     noteMove(save, at(0.3), 8, T0 + MIN); // a 3 m wobble
-    expect(save.walk!.metres).toBe(0);
+    expect(save.walk!.meters).toBe(0);
     for (let i = 1; i <= 10; i++) noteMove(save, at(i * 2), 8, T0 + i * MIN); // 10 steps of ~22 m
-    expect(save.walk!.metres).toBeGreaterThan(200);
-    expect(save.walk!.metres).toBeLessThan(250);
-    const before = save.walk!.metres;
+    expect(save.walk!.meters).toBeGreaterThan(200);
+    expect(save.walk!.meters).toBeLessThan(250);
+    const before = save.walk!.meters;
     noteMove(save, at(200), 8, T0 + 12 * MIN); // a 2 km GPS jump
-    expect(save.walk!.metres).toBe(before);
+    expect(save.walk!.meters).toBe(before);
   });
 
   it('end after an hour of nothing, and go in the memory book', () => {
@@ -101,34 +101,34 @@ describe('nature hunts', () => {
     expect(seasonAt(new Date(2026, 6, 1), 51)).toBe('summer');
     expect(seasonAt(new Date(2026, 6, 1), -33)).toBe('winter');
     expect(seasonAt(new Date(2026, 11, 18), 42)).toBe('winter');
-    expect(seasonAt(new Date(2026, 3, 10), -37)).toBe('autumn');
+    expect(seasonAt(new Date(2026, 3, 10), -37)).toBe('fall');
   });
 });
 
-describe('colouring in', () => {
-  it('every species has parts to colour, and draws with or without colours', () => {
+describe('coloring in', () => {
+  it('every species has parts to color, and draws with or without colors', () => {
     for (const sp of SPECIES) {
-      const parts = colourableParts(sp.art);
+      const parts = colorableParts(sp.art);
       expect(parts.length, sp.id).toBeGreaterThan(1);
-      const blank = renderColouring(sp.art, {}, { interactive: true });
+      const blank = renderColoring(sp.art, {}, { interactive: true });
       expect(blank).toContain(`data-i="${parts[0]}"`);
-      const colours = Object.fromEntries(parts.map((i, k) => [i, CRAYONS[k % CRAYONS.length].c]));
-      const done = renderColouring(sp.art, colours);
+      const colors = Object.fromEntries(parts.map((i, k) => [i, CRAYONS[k % CRAYONS.length].c]));
+      const done = renderColoring(sp.art, colors);
       expect(done).toContain(CRAYONS[0].c);
       expect(done).not.toContain('data-i');
     }
   });
 
-  it('crayons are proper colours', () => {
+  it('crayons are proper colors', () => {
     expect(CRAYONS.length).toBeGreaterThanOrEqual(10);
     for (const k of CRAYONS) expect(k.c).toMatch(/^#[0-9a-f]{6}$/i);
   });
 });
 
 describe('backups', () => {
-  it('carry colouring, stickers and walks, but not where you stood', () => {
+  it('carry coloring, stickers and walks, but not where you stood', () => {
     const save = fresh();
-    save.entries['moss-snail'] = { count: 2, first: T0, last: T0, colours: { '0': '#d9473a' } };
+    save.entries['moss-snail'] = { count: 2, first: T0, last: T0, colors: { '0': '#d9473a' } };
     save.stickers = [{ prompt: 'duck', at: T0 }];
     noteMove(save, at(0), 8, T0);
     noteFind(save, { id: 'moss-snail', at: T0, isNew: true }, T0);
@@ -137,7 +137,7 @@ describe('backups', () => {
 
     const other = fresh();
     importJournal(other, text);
-    expect(other.entries['moss-snail'].colours).toEqual({ '0': '#d9473a' });
+    expect(other.entries['moss-snail'].colors).toEqual({ '0': '#d9473a' });
     expect(other.stickers).toEqual([{ prompt: 'duck', at: T0 }]);
     expect(other.walks).toHaveLength(1);
     // importing again adds nothing new
@@ -148,12 +148,12 @@ describe('backups', () => {
     const save = fresh();
     const text = JSON.stringify({
       v: 1,
-      entries: { 'moss-snail': { count: 1, first: 1, last: 1, colours: { '0': 'red"/><script>', '1': '#62bdf0', x: '#000000' } } },
-      walks: [{ start: 5, last: 9, metres: '<b>', stickers: '<img>', finds: [{ id: 'moss-snail', at: 5, isNew: '<i>' }, { id: 'nope', at: 5 }] }],
+      entries: { 'moss-snail': { count: 1, first: 1, last: 1, colors: { '0': 'red"/><script>', '1': '#62bdf0', x: '#000000' } } },
+      walks: [{ start: 5, last: 9, meters: '<b>', stickers: '<img>', finds: [{ id: 'moss-snail', at: 5, isNew: '<i>' }, { id: 'nope', at: 5 }] }],
     });
     importJournal(save, text);
-    expect(save.entries['moss-snail'].colours).toEqual({ '1': '#62bdf0' });
-    expect(save.walks![0]).toEqual({ start: 5, last: 9, metres: 0, stickers: 0, finds: [{ id: 'moss-snail', at: 5 }] });
+    expect(save.entries['moss-snail'].colors).toEqual({ '1': '#62bdf0' });
+    expect(save.walks![0]).toEqual({ start: 5, last: 9, meters: 0, stickers: 0, finds: [{ id: 'moss-snail', at: 5 }] });
   });
 
   it('erasing the journal clears walks, hunts and stickers but keeps settings', () => {

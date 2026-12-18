@@ -1,6 +1,6 @@
 # Underfoot
 
-A cozy location-based collecting game. Walk around your neighbourhood, spot the
+A cozy location-based collecting game. Walk around your neighborhood, spot the
 small creatures living underfoot, and sketch them into a hand-drawn field journal.
 
 There's no battling, trading or shop: you walk, look and collect.
@@ -25,7 +25,7 @@ There's no battling, trading or shop: you walk, look and collect.
   pauses the sketch.
 - **Fine sketches.** Keep it in your glass for most of the time and you earn a
   **fine sketch** stamp on its journal page.
-- **Colour variants.** About 1 critter in 40 turns up in unusual colours, with a
+- **Color variants.** About 1 critter in 40 turns up in unusual colors, with a
   sparkle on the map. Each species has one variant, and its journal page has a
   corner waiting for it. Friends see the same variants.
 - **Fill the journal.** There are 150 species in four rarities, from garden snails
@@ -45,9 +45,9 @@ There's no battling, trading or shop: you walk, look and collect.
   Speaker buttons read out journal pages, hunts and walks for kids who can't
   read yet. Tap a critter's picture on its page to hear it again. Both can be
   turned off at the bottom of the journal.
-- **Colour it in.** Any critter you've found can be coloured in from its
-  journal page: pick a crayon, tap a part. Your colouring shows in the journal
-  (with a crayon mark), and the page can switch back to the journal's colours.
+- **Color it in.** Any critter you've found can be colored in from its
+  journal page: pick a crayon, tap a part. Your coloring shows in the journal
+  (with a crayon mark), and the page can switch back to the journal's colors.
 - **Our walk** (the boots button). Shows how long you've been out, how far
   you've gone and what you found. It also sets a **"Can you spot…?"** hunt of
   three real-world things to look for (a duck, something red, your shadow),
@@ -108,8 +108,8 @@ It's a static site: the build output is just files in `dist/`.
   offset wash. Mythical extras (horns, antlers, crowns, halos, hats, wings, crystals,
   sprouts, sparkles) can go on any of them. Run `npm run dev` and open
   `/gallery.html` to see every drawing; `?from=35&to=60` narrows it down, and
-  `&variants=yes` adds each colour variant.
-- **Colour variants** come from `src/variants.ts`: each species' colours are turned
+  `&variants=yes` adds each color variant.
+- **Color variants** come from `src/variants.ts`: each species' colors are turned
   round the color wheel by an amount picked from its id. `VARIANT_CHANCE` sets how
   often they appear.
 - **Sketching:** how each kind of critter moves is in `src/ui/motion.ts`. In
@@ -120,7 +120,7 @@ It's a static site: the build output is just files in `dist/`.
   `src/crayons.ts`, and critter sounds in `src/ui/sound.ts`.
 - **Tuning:** `SPAWN_CHANCE` and `SPAWN_PERIOD_MS` in `src/spawns.ts` set how
   busy the map is. `REACH_M` in `src/main.ts` sets how close you need to be.
-- **App icons:** `npm run icons` regenerates them from the ladybird drawing.
+- **App icons:** `npm run icons` regenerates them from the ladybug drawing.
 
 ## Credits
 

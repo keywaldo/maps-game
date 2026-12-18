@@ -103,7 +103,7 @@ export function openWalk(ctx: Ctx): void {
       <header class="jhead">
         <div>
           <h1 class="hand">Our walk</h1>
-          <p class="sub">Started at ${clock(w.start)} · ${duration(now - w.start)} · ${distance(w.metres)}</p>
+          <p class="sub">Started at ${clock(w.start)} · ${duration(now - w.start)} · ${distance(w.meters)}</p>
         </div>
         <button class="icon-btn close" type="button" aria-label="Close">${ICON.close}</button>
       </header>
@@ -150,7 +150,7 @@ export function openWalk(ctx: Ctx): void {
               ${past
                 .map(
                   (pw) => `<article class="past-walk">
-                    <p><b>${day(pw.start)}</b> · ${clock(pw.start)} · ${duration(pw.last - pw.start)} · ${distance(pw.metres)}</p>
+                    <p><b>${day(pw.start)}</b> · ${clock(pw.start)} · ${duration(pw.last - pw.start)} · ${distance(pw.meters)}</p>
                     <p class="muted">${pw.finds.length} critter${pw.finds.length === 1 ? '' : 's'}${pw.finds.some((f) => f.isNew) ? ` · ${pw.finds.filter((f) => f.isNew).length} new` : ''}${pw.stickers ? ` · ${pw.stickers} sticker${pw.stickers > 1 ? 's' : ''}` : ''} ${sayButton(walkSummary(pw), 'Read this walk aloud')}</p>
                     ${pw.finds.length ? `<div class="finds small">${findsHtml(pw, save, 8)}</div>` : ''}
                   </article>`,
@@ -178,7 +178,7 @@ export function openWalk(ctx: Ctx): void {
           fanfare();
           setTimeout(() => speak('Hooray! You found them all. Here is a sticker for your book!', true), 700);
         } else if (hunt.found[i]) {
-          speak('Well spotted!', true);
+          speak('Good eye!', true);
         }
         persist(save);
         render();

@@ -1,4 +1,4 @@
-/** The crayon box for colouring in. */
+/** The crayon box for coloring in. */
 export const CRAYONS: { name: string; c: string }[] = [
   { name: 'red', c: '#d9473a' },
   { name: 'orange', c: '#f08a2e' },
@@ -11,5 +11,5 @@ export const CRAYONS: { name: string; c: string }[] = [
   { name: 'purple', c: '#8b4fc4' },
   { name: 'pink', c: '#f27fb5' },
   { name: 'brown', c: '#8b5a33' },
-  { name: 'grey', c: '#9a958d' },
+  { name: 'gray', c: '#9a958d' },
 ];

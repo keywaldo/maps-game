@@ -47,7 +47,7 @@ describe('spawns', () => {
     expect(sites / area).toBeLessThan(SPAWN_CHANCE * 1.2);
   });
 
-  it('include a colour variant about 1 time in 40', () => {
+  it('include a color variant about 1 time in 40', () => {
     let sites = 0;
     let variants = 0;
     for (let h = 0; h < 48; h++) {
@@ -122,8 +122,8 @@ describe('species', () => {
   });
 });
 
-describe('colour variants', () => {
-  it('every species has one, in clearly different colours, with a name', () => {
+describe('color variants', () => {
+  it('every species has one, in clearly different colors, with a name', () => {
     for (const sp of SPECIES) {
       const v = variantArt(sp.id, sp.art);
       expect(v.plan).toBe(sp.art.plan);
@@ -222,7 +222,7 @@ describe('journal', () => {
     expect(r2.after).toBe('studied');
   });
 
-  it('counts colour variants and fine sketches', () => {
+  it('counts color variants and fine sketches', () => {
     const save = fresh();
     const sp = SPECIES_BY_ID.get('teacup-snail')!;
     const a = recordObservation(save, sp, 's1', [0, 0], { variant: true, fine: true });

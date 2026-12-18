@@ -7,12 +7,12 @@ export type Entry = {
   last: number;
   /** Rounded to ~100 m; only ever stored on this device. */
   firstWhere?: [number, number];
-  /** Sightings of its colour variant. */
+  /** Sightings of its color variant. */
   variants?: number;
   /** Sketches made while keeping it steadily in the glass. */
   fine?: number;
-  /** Your own colouring-in: part number → crayon colour. */
-  colours?: Record<string, string>;
+  /** Your own coloring-in: part number → crayon color. */
+  colors?: Record<string, string>;
 };
 
 /** Something found on a walk. */
@@ -22,7 +22,7 @@ export type Walk = {
   start: number;
   /** Last time anything happened: moving or finding. */
   last: number;
-  metres: number;
+  meters: number;
   finds: Find[];
   stickers: number;
   /** Where distance was last counted from (kept only on this phone). */
@@ -125,7 +125,7 @@ export type ObserveResult = {
   before: Stage;
   after: Stage;
   entry: Entry;
-  /** This was a colour variant, and the first one of this species. */
+  /** This was a color variant, and the first one of this species. */
   newVariant: boolean;
   /** This was a fine sketch, and the first fine one of this species. */
   firstFine: boolean;
@@ -164,8 +164,8 @@ export function recordObservation(
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const num = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.floor(v) : 0);
 
-/** A colouring-in from a backup file: part numbers to "#rrggbb" colours, nothing else. */
-function cleanColours(v: unknown): Record<string, string> | undefined {
+/** A coloring-in from a backup file: part numbers to "#rrggbb" colors, nothing else. */
+function cleanColors(v: unknown): Record<string, string> | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const out = Object.fromEntries(
     Object.entries(v as Record<string, unknown>).filter(([k, c]) => /^\d{1,3}$/.test(k) && typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)),
@@ -209,12 +209,12 @@ export function importJournal(data: SaveData, text: string): number {
       const fine = Math.max(mine?.fine ?? 0, num(e.fine));
       if (variants) merged.variants = variants;
       if (fine) merged.fine = fine;
-      const colours = mine?.colours ?? cleanColours(e.colours);
-      if (colours) merged.colours = { ...colours };
+      const colors = mine?.colors ?? cleanColors(e.colors);
+      if (colors) merged.colors = { ...colors };
       data.entries[id] = merged;
       n++;
-    } else if (!mine.colours && cleanColours(e.colours)) {
-      mine.colours = cleanColours(e.colours);
+    } else if (!mine.colors && cleanColors(e.colors)) {
+      mine.colors = cleanColors(e.colors);
       n++;
     }
   }
@@ -232,7 +232,7 @@ export function importJournal(data: SaveData, text: string): number {
   const starts = new Set([data.walk?.start, ...(data.walks ?? []).map((w) => w.start)]);
   for (const w of walks) {
     if (typeof w?.start === 'number' && Array.isArray(w.finds) && !starts.has(w.start)) {
-      (data.walks ??= []).push({ start: w.start, last: num(w.last) || w.start, metres: num(w.metres), finds: w.finds.map(cleanFind).filter((f): f is Find => !!f), stickers: num(w.stickers) });
+      (data.walks ??= []).push({ start: w.start, last: num(w.last) || w.start, meters: num(w.meters), finds: w.finds.map(cleanFind).filter((f): f is Find => !!f), stickers: num(w.stickers) });
       n++;
     }
   }

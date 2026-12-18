@@ -114,7 +114,7 @@ export function createMotion(gait: Gait, facing: Facing, box: Box, speed: number
       const ty = y + dy;
       if (tx >= x0 && tx <= x1 && ty >= y0 && ty <= y1) return { tx, ty };
     }
-    // boxed in: head back towards the middle
+    // boxed in: head back toward the middle
     return { tx: lerp(x, box.w / 2, 0.6), ty: lerp(y, box.h / 2, 0.6) };
   };
 
@@ -203,7 +203,7 @@ export function createMotion(gait: Gait, facing: Facing, box: Box, speed: number
     spin *= Math.exp(-2.5 * dt);
     spin = clamp(spin, -g.wander * 0.5, g.wander * 0.5);
     heading += spin * dt;
-    // near an edge, turn back towards the middle
+    // near an edge, turn back toward the middle
     const edge = 36;
     if (x < x0 + edge || x > x1 - edge || y < y0 + edge || y > y1 - edge) {
       const home = Math.atan2(box.h / 2 - y, box.w / 2 - x);

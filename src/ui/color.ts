@@ -1,8 +1,8 @@
 /**
- * Colour it in: a colouring page of a critter you've found. Pick a crayon,
- * tap a part, and it fills with colour. Purple snails are allowed.
+ * Color it in: a coloring page of a critter you've found. Pick a crayon,
+ * tap a part, and it fills with color. Purple snails are allowed.
  */
-import { renderColouring } from '../art';
+import { renderColoring } from '../art';
 import { CRAYONS } from '../crayons';
 import { persist, type SaveData } from '../save';
 import type { Species } from '../species';
@@ -12,28 +12,28 @@ import { dab, fanfare, sayButton, speak, wireSayButtons } from './sound';
 
 let uidCounter = 0;
 
-export function openColouring(sp: Species, save: SaveData, onClose: () => void): void {
+export function openColoring(sp: Species, save: SaveData, onClose: () => void): void {
   const entry = save.entries[sp.id];
   if (!entry) return;
-  const colours: Record<string, string> = { ...(entry.colours ?? {}) };
+  const colors: Record<string, string> = { ...(entry.colors ?? {}) };
   let crayon = CRAYONS[Math.floor(Math.random() * CRAYONS.length)].c;
   const uid = `col${++uidCounter}`;
 
   const root = document.createElement('div');
-  root.className = 'overlay colouring paper';
+  root.className = 'overlay coloring paper';
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', `Colour in the ${sp.name}`);
+  root.setAttribute('aria-label', `Color in the ${sp.name}`);
   root.innerHTML = `
     <header class="phead">
       <button class="icon-btn back" type="button" aria-label="Back">${ICON.back}</button>
-      <h2 class="hand">Colour it in!</h2>
-      ${sayButton(`Colour in the ${sp.name}! Pick a crayon, then tap the picture.`)}
+      <h2 class="hand">Color it in!</h2>
+      ${sayButton(`Color in the ${sp.name}! Pick a crayon, then tap the picture.`)}
     </header>
     <div class="canvas"></div>
     <div class="crayons" role="radiogroup" aria-label="Crayons">
       ${CRAYONS.map((k) => `<button type="button" class="crayon" role="radio" style="--c:${k.c}" data-c="${k.c}" aria-label="${k.name}"></button>`).join('')}
-      <button type="button" class="crayon rubber" role="radio" data-c="" aria-label="rubber"></button>
+      <button type="button" class="crayon eraser" role="radio" data-c="" aria-label="eraser"></button>
     </div>
     <div class="row">
       <button type="button" class="btn small clear">Start again</button>
@@ -45,7 +45,7 @@ export function openColouring(sp: Species, save: SaveData, onClose: () => void):
 
   const canvas = root.querySelector<HTMLElement>('.canvas')!;
   const draw = () => {
-    canvas.innerHTML = renderColouring(sp.art, colours, { uid, seed: sp.num, interactive: true });
+    canvas.innerHTML = renderColoring(sp.art, colors, { uid, seed: sp.num, interactive: true });
   };
   draw();
 
@@ -58,17 +58,17 @@ export function openColouring(sp: Species, save: SaveData, onClose: () => void):
     b.addEventListener('click', () => {
       pick(b.dataset.c ?? '');
       const name = CRAYONS.find((k) => k.c === b.dataset.c)?.name;
-      speak(name ?? 'rubber', true);
+      speak(name ?? 'eraser', true);
     }),
   );
 
   const keep = () => {
-    if (Object.keys(colours).length) entry.colours = { ...colours };
-    else delete entry.colours;
+    if (Object.keys(colors).length) entry.colors = { ...colors };
+    else delete entry.colors;
     persist(save);
   };
 
-  // Small fingers miss: a tap on a line or just outside a part colours the
+  // Small fingers miss: a tap on a line or just outside a part colors the
   // nearest part within reach.
   const partAt = (x: number, y: number): SVGElement | null => {
     const hit = (px: number, py: number) => document.elementFromPoint(px, py)?.closest<SVGElement>('.canvas [data-i]') ?? null;
@@ -87,15 +87,15 @@ export function openColouring(sp: Species, save: SaveData, onClose: () => void):
     const part = partAt(ev.clientX, ev.clientY);
     if (!part) return;
     const i = part.dataset.i!;
-    if (crayon) colours[i] = crayon;
-    else delete colours[i];
+    if (crayon) colors[i] = crayon;
+    else delete colors[i];
     dab();
     draw();
     keep();
   });
 
   root.querySelector('.clear')!.addEventListener('click', () => {
-    for (const k of Object.keys(colours)) delete colours[k];
+    for (const k of Object.keys(colors)) delete colors[k];
     draw();
     keep();
   });
@@ -109,7 +109,7 @@ export function openColouring(sp: Species, save: SaveData, onClose: () => void):
   const release = closeOnBack(close);
   root.querySelector('.back')!.addEventListener('click', close);
   root.querySelector('.done')!.addEventListener('click', () => {
-    if (Object.keys(colours).length) {
+    if (Object.keys(colors).length) {
       fanfare();
       speak(`What a beautiful ${sp.name}!`, true);
     }

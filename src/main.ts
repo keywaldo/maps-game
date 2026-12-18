@@ -28,7 +28,7 @@ import { showPendingToast, toast } from './ui/toast';
 setWorkerUrl(maplibreWorkerUrl);
 registerSW({ immediate: true });
 
-/** How close you need to be to observe something, in metres. It's a fixed
+/** How close you need to be to observe something, in meters. It's a fixed
  *  size, a little more than typical phone GPS error, so the ring around you
  *  doesn't grow and shrink as the GPS signal changes. */
 const REACH_M = 30;
@@ -71,7 +71,7 @@ document.body.innerHTML = `
     <div id="where" class="tag hand" aria-live="polite">Finding your place…</div>
     <div id="banner" class="tag" hidden></div>
   </div>
-  <button id="locate" class="round-btn" type="button" aria-label="Centre on me" hidden>${ICON.locate}</button>
+  <button id="locate" class="round-btn" type="button" aria-label="Center on me" hidden>${ICON.locate}</button>
   <button id="journal-btn" type="button" aria-label="Open field journal">
     ${ICON.book}<span class="count"></span>
   </button>
@@ -280,14 +280,14 @@ function refresh() {
 }
 
 /** Critters on the map look the way they do in your journal: a silhouette
- *  until found, then your sketch, and in colour once you've painted it.
- *  Colour variants sparkle, and show their colours once you know the species. */
+ *  until found, then your sketch, and in color once you've painted it.
+ *  Color variants sparkle, and show their colors once you know the species. */
 function setCritterLook(live: Live) {
   const { el, species, site } = live;
   const count = save.entries[species.id]?.count ?? 0;
   el.classList.toggle('unknown', count === 0);
   const what = count ? species.name : 'An unknown creature';
-  el.setAttribute('aria-label', site.variant ? `${what}, in unusual colours` : what);
+  el.setAttribute('aria-label', site.variant ? `${what}, in unusual colors` : what);
   const img = el.querySelector('img')!;
   img.src = lookImage(species, count, site.variant);
   img.className = tintClass(species, site.variant && count > 0);

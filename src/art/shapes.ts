@@ -7,23 +7,23 @@ export type Attrs = Record<string, number | string>;
 export type Part = {
   tag: 'path' | 'ellipse' | 'circle' | 'line' | 'polyline';
   a: Attrs;
-  /** Watercolour fill. Opaque fills also hide the lines drawn before them. */
+  /** Watercolor fill. Opaque fills also hide the lines drawn before them. */
   fill?: string;
   fillOpacity?: number;
   /** 'line' (default) = outline; 'solid' = filled with ink; 'none' = no ink. */
   ink?: 'line' | 'solid' | 'none';
   /** Ink width multiplier. */
   w?: number;
-  /** A coloured brush stroke instead of a fill (stripes, bands). */
+  /** A colored brush stroke instead of a fill (stripes, bands). */
   paint?: { color: string; width: number; opacity?: number };
-  /** Also draw a copy mirrored across the centre line (x = 50). */
+  /** Also draw a copy mirrored across the center line (x = 50). */
   mirror?: boolean;
   /** Fine detail: left out of silhouettes. */
   detail?: boolean;
   /** Extra transform, applied before mirroring. */
   t?: string;
 };
-/** A soft halo of light behind the drawing; colour defaults to the spec's glow. */
+/** A soft halo of light behind the drawing; color defaults to the spec's glow. */
 export type Glow = { x: number; y: number; r: number; color?: string };
 /** Where accessories attach: x, y and a size scale. */
 export type Anchor = { x: number; y: number; s: number; /** Tilt in degrees, for heads that face sideways. */ rot?: number };
@@ -72,7 +72,7 @@ export function smoothClosed(pts: P[]): string {
   return d + 'Z';
 }
 
-/** Outline of a tapering tube along a centre line (bodies, tails). */
+/** Outline of a tapering tube along a center line (bodies, tails). */
 export function tube(pts: P[], radii: number[]): string {
   const n = pts.length;
   const left: P[] = [];

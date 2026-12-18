@@ -379,7 +379,7 @@ body[data-tod='night'] #tint { background-color: rgba(40, 52, 100, 0.42); }
 .sketch .stamp { opacity: 0; transform: rotate(-9deg) scale(1.7); transition: opacity 0.25s, transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .sketch.fine .stamp { opacity: 0.9; transform: rotate(-9deg) scale(1); }
 
-/* colour variants: a sparkle on the map and in the field */
+/* color variants: a sparkle on the map and in the field */
 .glint { position: absolute; inset: 0; pointer-events: none; }
 .glint::before, .glint::after {
   content: '✦';
@@ -556,24 +556,24 @@ button.say {
 button.say:active { transform: scale(0.92); }
 .plate-art img { cursor: pointer; }
 
-/* --- colouring in ---------------------------------------------------------- */
+/* --- coloring in ---------------------------------------------------------- */
 
 .plate-tools { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 2px 0 8px; }
 .plate-tools .btn { gap: 6px; }
 .entry .crayon-mark { color: #3a5fcd; display: grid; }
 .entry .crayon-mark .icon { width: 13px; height: 13px; }
 
-.colouring {
+.coloring {
   z-index: 35;
   overflow-y: auto;
   padding: calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 20px);
   text-align: center;
   transform: translateY(24px);
 }
-.colouring.open { transform: none; }
-.colouring h2 { font-size: 34px; margin: 0; }
-.colouring .canvas { width: min(92vw, 420px, 52vh); aspect-ratio: 1; margin: 4px auto 8px; }
-.colouring .canvas svg { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+.coloring.open { transform: none; }
+.coloring h2 { font-size: 34px; margin: 0; }
+.coloring .canvas { width: min(92vw, 420px, 52vh); aspect-ratio: 1; margin: 4px auto 8px; }
+.coloring .canvas svg { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 .crayons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 6px; max-width: 420px; margin: 0 auto; }
 .crayon {
   width: 46px;
@@ -586,9 +586,9 @@ button.say:active { transform: scale(0.92); }
   transition: transform 0.15s;
 }
 .crayon[aria-checked='true'] { transform: scale(1.18) translateY(-3px); box-shadow: 0 0 0 3px var(--paper-light), 0 0 0 6px var(--ink); }
-.crayon.rubber { background: #f3d6d6 repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.6) 6px 9px); position: relative; }
-.crayon.rubber::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--ink-soft); }
-.colouring .row { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+.crayon.eraser { background: #f3d6d6 repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.6) 6px 9px); position: relative; }
+.crayon.eraser::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; color: var(--ink-soft); }
+.coloring .row { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
 
 /* --- our walk -------------------------------------------------------------- */
 

@@ -12,10 +12,10 @@ import type { Find, SaveData, Walk } from './save';
 export const WALK_GAP_MS = 60 * 60 * 1000;
 const KEEP_WALKS = 60;
 
-const fresh = (now: number): Walk => ({ start: now, last: now, metres: 0, finds: [], stickers: 0 });
+const fresh = (now: number): Walk => ({ start: now, last: now, meters: 0, finds: [], stickers: 0 });
 
 /** Is there anything worth remembering about this walk? */
-export const worthKeeping = (w: Walk) => w.finds.length > 0 || w.stickers > 0 || w.metres >= 200;
+export const worthKeeping = (w: Walk) => w.finds.length > 0 || w.stickers > 0 || w.meters >= 200;
 
 function archive(data: SaveData, w: Walk) {
   if (!worthKeeping(w)) return;
@@ -42,7 +42,7 @@ export function noteMove(data: SaveData, pos: LatLng, accuracy: number, now: num
   }
   const d = distanceM({ lat: w.from[0], lng: w.from[1] }, pos);
   if (d < Math.max(10, Math.min(accuracy, 40))) return;
-  if (d < 400) w.metres += d;
+  if (d < 400) w.meters += d;
   w.from = here;
   w.last = now;
 }

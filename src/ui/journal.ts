@@ -1,11 +1,11 @@
-import { colouringUrl, specimenUrl } from '../art';
+import { coloringUrl, specimenUrl } from '../art';
 import { eraseJournal, exportJournal, importJournal, persist, stageFor, toNextStage, type SaveData } from '../save';
 import { HABITAT_LABEL, RARITY_LABEL, SPECIES, type Habitat, type Rarity, type Species } from '../species';
 import { TIME_LABEL, type TimeOfDay } from '../time';
 import { variantArt, variantName } from '../variants';
 import { ICON, habitatIcon, timeIcon } from './icons';
 import { closeOnBack } from './back';
-import { openColouring } from './colour';
+import { openColoring } from './color';
 import { canSpeak, critterSound, sayButton, setSoundPrefs, wireSayButtons } from './sound';
 import { toast, toastAfterReload } from './toast';
 
@@ -39,24 +39,24 @@ export function imageFor(sp: Species, count: number, size: 'small' | 'large' = '
   return specimenUrl(sp.id, sp.art, stage === 'sketched' ? 'sketch' : 'painted', ink, sp.num);
 }
 
-/** A species' colour variant, always painted. */
+/** A species' color variant, always painted. */
 export function variantImage(sp: Species, size: 'small' | 'large' = 'small'): string {
   if (sp.image) return sp.image;
   return specimenUrl(`${sp.id}~v`, variantArt(sp.id, sp.art), 'painted', size === 'large' ? 1.15 : 1.5, sp.num);
 }
 
-/** Your own drawings can't be recoloured, so their variants get a tint instead. */
+/** Your own drawings can't be recolored, so their variants get a tint instead. */
 export const tintClass = (sp: Species, variant: boolean) => (variant && sp.image ? 'tint' : '');
 
 /** How a live critter looks, on the map or in the field: a silhouette until
- *  you've found it, then as in your journal; variants show off their colours. */
+ *  you've found it, then as in your journal; variants show off their colors. */
 export function lookImage(sp: Species, count: number, variant: boolean): string {
   if (count === 0) return specimenUrl(sp.id, sp.art, 'silhouette', 2, sp.num);
   return variant ? variantImage(sp) : imageFor(sp, count);
 }
 
 /** Through your glass you can make out more: an unknown critter shows as a
- *  pencil sketch (or in its colours, if it's a variant). */
+ *  pencil sketch (or in its colors, if it's a variant). */
 export function peekImage(sp: Species, count: number, variant: boolean): string {
   if (count > 0 || sp.image) return lookImage(sp, count, variant);
   return variant ? variantImage(sp) : specimenUrl(sp.id, sp.art, 'sketch', 2, sp.num);
@@ -83,7 +83,7 @@ export function openJournal(ctx: Ctx): void {
     const variants = SPECIES.filter((s) => e[s.id]?.variants).length;
     const fine = SPECIES.filter((s) => e[s.id]?.fine).length;
     const extras = [
-      variants ? `${variants} colour variant${variants > 1 ? 's' : ''}` : '',
+      variants ? `${variants} color variant${variants > 1 ? 's' : ''}` : '',
       fine ? `${fine} fine sketch${fine > 1 ? 'es' : ''}` : '',
     ].filter(Boolean);
     const list = SPECIES.filter((s) => filter === 'all' || (filter === 'mythical' ? s.mythical : s.habitats.includes(filter)));
@@ -140,7 +140,7 @@ export function openJournal(ctx: Ctx): void {
     root.querySelectorAll<HTMLButtonElement>('.entry').forEach((b) =>
       b.addEventListener('click', () => {
         const sp = SPECIES.find((s) => s.id === b.dataset.id)!;
-        // back on the grid, the card shows any colouring-in done on the plate
+        // back on the grid, the card shows any coloring-in done on the plate
         openPlate(sp, ctx.save, () => {
           const fresh = document.createElement('div');
           fresh.innerHTML = entryCard(sp, ctx.save.entries[sp.id]);
@@ -188,15 +188,15 @@ export function openJournal(ctx: Ctx): void {
   requestAnimationFrame(() => root.classList.add('open'));
 }
 
-/** One card in the journal's grid. Species you've coloured in show your colours. */
+/** One card in the journal's grid. Species you've colored in show your colors. */
 function entryCard(s: Species, entry: SaveData['entries'][string] | undefined): string {
   const count = entry?.count ?? 0;
   const stage = stageFor(s, count);
   const marks =
-    (entry?.variants ? `<span class="vdot" style="background:${variantArt(s.id, s.art).c1}" title="Colour variant found"></span>` : '') +
+    (entry?.variants ? `<span class="vdot" style="background:${variantArt(s.id, s.art).c1}" title="Color variant found"></span>` : '') +
     (entry?.fine ? `<span class="fine-mark" title="Fine sketch">${ICON_PENCIL}</span>` : '') +
-    (entry?.colours ? `<span class="crayon-mark" title="Coloured in">${ICON.crayon}</span>` : '');
-  const src = entry?.colours && !s.image ? colouringUrl(s.id, s.art, entry.colours, s.num) : imageFor(s, count);
+    (entry?.colors ? `<span class="crayon-mark" title="Colored in">${ICON.crayon}</span>` : '');
+  const src = entry?.colors && !s.image ? coloringUrl(s.id, s.art, entry.colors, s.num) : imageFor(s, count);
   return `<button type="button" class="entry ${stage}" data-id="${s.id}">
     <span class="no">No. ${pad(s.num)}${s.mythical ? ` <span class="myth" title="Mythical">${sparkle(10)}</span>` : ''}</span>
     ${marks ? `<span class="marks">${marks}</span>` : ''}
@@ -235,8 +235,8 @@ function openPlate(sp: Species, save: SaveData, onClose: () => void = () => {}):
   const readOut = known
     ? `${sp.name}. ${sp.note}${stage === 'studied' ? ` ${sp.study}` : ''}`
     : notes;
-  const canColour = known && !sp.image;
-  let showMine = !!entry?.colours;
+  const canColor = known && !sp.image;
+  let showMine = !!entry?.colors;
 
   const root = document.createElement('div');
   root.className = 'overlay plate paper';
@@ -254,7 +254,7 @@ function openPlate(sp: Species, save: SaveData, onClose: () => void = () => {}):
       ${stage === 'studied' ? '<span class="seal hand">Studied</span>' : ''}
       ${entry?.fine ? '<span class="stamp hand">Fine sketch</span>' : ''}
     </div>
-    ${canColour ? '<div class="plate-tools"></div>' : ''}
+    ${canColor ? '<div class="plate-tools"></div>' : ''}
     ${known ? variantSlot(sp, entry?.variants ?? 0) : ''}
     <h2 class="hand name-row">${known ? sp.name : 'Unknown specimen'} ${sayButton(readOut, known ? `Read about the ${sp.name}` : 'Read aloud')}</h2>
     <p class="latin">${known ? sp.latin : '&nbsp;'}</p>
@@ -284,20 +284,20 @@ function openPlate(sp: Species, save: SaveData, onClose: () => void = () => {}):
   const img = root.querySelector<HTMLImageElement>('.plate-art img')!;
   if (known) img.addEventListener('click', () => critterSound(sp.art, sp.mythical));
 
-  // your own colouring-in, and a way back to the journal's colours
+  // your own coloring-in, and a way back to the journal's colors
   const tools = root.querySelector<HTMLElement>('.plate-tools');
   const showArt = () => {
-    const mine = entry?.colours;
+    const mine = entry?.colors;
     if (!mine) showMine = false;
-    img.src = showMine && mine ? colouringUrl(sp.id, sp.art, mine, sp.num) : imageFor(sp, count, 'large');
+    img.src = showMine && mine ? coloringUrl(sp.id, sp.art, mine, sp.num) : imageFor(sp, count, 'large');
     root.querySelector('.plate-art')!.classList.toggle('mine', showMine);
     if (!tools) return;
     tools.innerHTML =
-      `<button type="button" class="btn small colour-btn">${ICON.crayon} ${mine ? 'Colour it again' : 'Colour it in'}</button>` +
-      (mine ? `<button type="button" class="btn-link swap">${showMine ? "Show the journal's colours" : 'Show my colours'}</button>` : '');
-    tools.querySelector('.colour-btn')!.addEventListener('click', () =>
-      openColouring(sp, save, () => {
-        showMine = !!entry?.colours;
+      `<button type="button" class="btn small color-btn">${ICON.crayon} ${mine ? 'Color it again' : 'Color it in'}</button>` +
+      (mine ? `<button type="button" class="btn-link swap">${showMine ? "Show the journal's colors" : 'Show my colors'}</button>` : '');
+    tools.querySelector('.color-btn')!.addEventListener('click', () =>
+      openColoring(sp, save, () => {
+        showMine = !!entry?.colors;
         showArt();
       }),
     );
@@ -309,12 +309,12 @@ function openPlate(sp: Species, save: SaveData, onClose: () => void = () => {}):
   showArt();
 }
 
-/** Each plate has a corner for the species' colour variant, empty until you meet one. */
+/** Each plate has a corner for the species' color variant, empty until you meet one. */
 function variantSlot(sp: Species, seen: number): string {
   if (!seen) {
     return `<div class="variant-slot">
       <span class="q" aria-hidden="true">?</span>
-      <p><b class="hand">Colour variant</b><br><span class="muted">Not yet seen. About 1 critter in 40 turns up in unusual colours; look for the sparkle.</span></p>
+      <p><b class="hand">Color variant</b><br><span class="muted">Not yet seen. About 1 critter in 40 turns up in unusual colors; look for the sparkle.</span></p>
     </div>`;
   }
   return `<div class="variant-slot found">

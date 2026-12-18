@@ -45,9 +45,9 @@ export default defineConfig({
           {
             // Map tiles and label fonts. Tile URLs include the map build
             // version and the fonts never change, so a saved copy never goes
-            // stale: once your neighbourhood is on the phone, opening the app
+            // stale: once your neighborhood is on the phone, opening the app
             // costs no data. Each tile covers ~2 km × 2 km (25–280 KB to
-            // download, city centres being the heaviest, ~1.5× that once
+            // download, city centers being the heaviest, ~1.5× that once
             // stored). 200 tiles caps the cache at well under 100 MB even in
             // a big city; the least recently used tiles are dropped first.
             urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
